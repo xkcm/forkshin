@@ -33,6 +33,11 @@ builds, the hooks below, and a click-through of the Download page in the real ap
 - `electron-builder.yml` here gives the app its own name, id and settings folder, so it can be
   installed next to the original.
 
+## Settings
+
+Kept in `~/.config/Forkshin`, separate from Feishin's `~/.config/feishin`. To start with the servers
+and settings from Feishin, close both apps and run `forkshin/import-settings.sh`.
+
 ## Gateway address
 
 Derived from the server address (`navidrome.example.com` becomes `music-gateway.example.com`).
