@@ -76,6 +76,9 @@ const server = http.createServer((req, res) => {
             },
         });
     }
+    if (pathname === '/auth/login') {
+        return send({ id: 'user', isAdmin: true, name: 'żółw', subsonicSalt: 'salt', subsonicToken: 'token', token: 'token', username: 'żółw' });
+    }
     if (pathname.startsWith('/api/') || pathname.startsWith('/auth/')) return send([]);
     const file = path.join(WEB, pathname === '/' ? 'index.html' : path.normalize(pathname));
     fs.readFile(file, (error, data) => {
@@ -113,21 +116,33 @@ const run = async () => {
     };
 
     await window.loadURL(origin);
-    const user = {
-        credential: 'u=żółw&s=salt&t=token', id: 'smoke', name: 'smoke', ndCredential: 'token',
-        savePassword: false, type: 'navidrome', url: origin, userId: 'user', username: 'żółw', version: '0.65.0',
-    };
-    const auth = { state: { currentServer: user, deviceId: 'smoke', serverList: { smoke: user } }, version: 2 };
-    await js(`localStorage.setItem('store_authentication', ${JSON.stringify(JSON.stringify(auth))});
-        localStorage.setItem('version', ${JSON.stringify(JSON.stringify(version))}); // no release notes
-        localStorage.setItem('forkshin_gateway_url', '${origin}/gateway');`);
+    await js(`localStorage.setItem('version', ${JSON.stringify(JSON.stringify(version))}); // no release notes`);
     window.webContents.reload();
+
+    const field = (label) => `[...document.querySelectorAll('input')].find((i) => i.labels?.[0]?.innerText.startsWith('${label}'))`;
+    const fill = async (label, text) => {
+        await js(`${field(label)}.focus(); ${field(label)}.select()`);
+        await window.webContents.insertText(text);
+    };
+    await step('the login form asks for the gateway', field('music-gateway address'));
+    await fill('URL', 'https://navidrome.example.com');
+    await step('it suggests an address', `${field('music-gateway address')}.placeholder === 'https://music-gateway.example.com'`);
+    await fill('URL', origin);
+    await fill('music-gateway address', `${origin}/gateway/`);
+    await fill('Username', 'żółw');
+    await fill('Password', 'secret');
+    if (screenshot) await capture(screenshot.replace('.png', '-login.png'));
+    await js(`document.querySelector('form button[type=submit]').click()`);
 
     const link = `document.querySelector('#left-sidebar a[href$="#/download"]')`;
     await step('sidebar has the Download item', link);
     await step('the item has its own icon and label', `${link}.querySelector('svg') && ${link}.innerText.trim() === 'Download'`);
     await js(`${link}.click()`);
     await step('the page opens and shows disk space', `document.querySelector('main').innerText.includes('20.0 GB free')`);
+    await js(`document.querySelector('main button[aria-label="Gateway address"]').click()`);
+    await step('the page shows the address from the login form', `${field('music-gateway address')}?.value === '${origin}/gateway'`);
+    await js(`document.querySelector('main button[aria-label="Gateway address"]').click()`);
+    await step('the address form closes', `!${field('music-gateway address')}`);
     await js(`document.querySelector('main form input').focus()`);
     await window.webContents.insertText('smoke');
     await step('search can be submitted', `${button('Search')} && !${button('Search')}.disabled`);

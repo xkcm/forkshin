@@ -23,6 +23,7 @@ import {
     PageHeader,
     ScrollArea,
     SegmentedControl,
+    ServerType,
     Spinner,
     Stack,
     Text,
@@ -31,6 +32,7 @@ import {
     toast,
 } from '../host';
 import styles from './download-route.module.css';
+import { GatewayField } from './gateway-field';
 import { HitRow } from './hit-row';
 import { JobRow } from './job-row';
 
@@ -44,7 +46,6 @@ const DownloadPage = () => {
     const [query, setQuery] = useState('');
     const [kind, setKind] = useState<Kind>('album');
     const [isEditingUrl, setIsEditingUrl] = useState(false);
-    const [urlInput, setUrlInput] = useState('');
 
     const status = useGatewayStatus(gateway);
     const search = useSearch(gateway, kind, query);
@@ -86,7 +87,6 @@ const DownloadPage = () => {
     };
     const submitUrl = (event: FormEvent) => {
         event.preventDefault();
-        gateway.setUrl(urlInput);
         setIsEditingUrl(false);
     };
 
@@ -113,10 +113,7 @@ const DownloadPage = () => {
                     <ActionIcon
                         aria-label={t('forkshin.action.settings')}
                         icon="settings"
-                        onClick={() => {
-                            setUrlInput(gateway.url);
-                            setIsEditingUrl((editing) => !editing);
-                        }}
+                        onClick={() => setIsEditingUrl((editing) => !editing)}
                         tooltip={{ label: t('forkshin.action.settings') }}
                         variant="subtle"
                     />
@@ -127,12 +124,12 @@ const DownloadPage = () => {
                     {isEditingUrl && (
                         <form onSubmit={submitUrl}>
                             <Group align="flex-end" wrap="nowrap">
-                                <TextInput
-                                    className={styles.grow}
-                                    label={t('forkshin.gatewayUrl')}
-                                    onChange={(event) => setUrlInput(event.currentTarget.value)}
-                                    value={urlInput}
-                                />
+                                <div className={styles.grow}>
+                                    <GatewayField
+                                        serverType={ServerType.NAVIDROME}
+                                        serverUrl={gateway.serverUrl}
+                                    />
+                                </div>
                                 <Button type="submit">{t('forkshin.action.save')}</Button>
                             </Group>
                         </form>

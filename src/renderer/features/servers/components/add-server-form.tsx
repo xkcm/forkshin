@@ -9,6 +9,7 @@ import {
     isLegacyAuth,
     isServerLock,
 } from '/@/renderer/features/action-required/utils/window-properties';
+import { GatewayField } from '/@/renderer/features/download/components/gateway-field';
 import JellyfinIcon from '/@/renderer/features/servers/assets/jellyfin.png';
 import NavidromeIcon from '/@/renderer/features/servers/assets/navidrome.png';
 import SubsonicIcon from '/@/renderer/features/servers/assets/opensubsonic.png';
@@ -348,6 +349,7 @@ export const AddServerForm = ({ onCancel }: AddServerFormProps) => {
                             })}
                         />
                     )}
+                    <GatewayField serverType={form.values.type} serverUrl={form.values.url} />
                     {isElectron() && (
                         <>
                             <Divider />

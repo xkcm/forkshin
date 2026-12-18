@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import i18n from '/@/i18n/i18n';
 import { api } from '/@/renderer/api';
+import { GatewayField } from '/@/renderer/features/download/components/gateway-field';
 import { queryClient } from '/@/renderer/lib/react-query';
 import { getServerById, useAuthStoreActions } from '/@/renderer/store';
 import { Checkbox } from '/@/shared/components/checkbox/checkbox';
@@ -253,6 +254,7 @@ export const EditServerForm = ({ isUpdate, onCancel, password, server }: EditSer
                         {form.isDirty('preferRemoteUrl') && <ModifiedFieldIndicator />}
                     </Group>
                 )}
+                <GatewayField serverType={form.values.type} serverUrl={form.values.url} />
                 <TextInput
                     label={t('form.addServer.input', {
                         context: 'username',

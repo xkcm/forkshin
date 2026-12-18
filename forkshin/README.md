@@ -15,7 +15,8 @@ builds, the hooks below, and a click-through of the Download page in the real ap
 ## Rules that keep updates easy
 
 - Own code lives in `src/renderer/features/download` and `forkshin/`. Upstream has neither.
-- The module imports Feishin's internals only through `features/download/host.ts` (plus `i18n`).
+- The module imports Feishin's internals only through `features/download/host.ts` (plus `i18n`, and
+  `gateway-field.tsx` and `gateway-url.ts`, which Feishin's own forms load).
   When upstream moves something, fix it there.
 - These are the only changes in upstream files. Keep them this small:
 
@@ -24,6 +25,7 @@ builds, the hooks below, and a click-through of the Download page in the real ap
 | `src/renderer/router/app-router.tsx` | `{downloadRoute}` among the routes |
 | `src/renderer/features/sidebar/components/sidebar-icon.tsx` | icon of the item |
 | `src/renderer/features/settings/components/general/sidebar-reorder.tsx` | item can be hidden and moved |
+| `src/renderer/features/servers/components/{add,edit}-server-form.tsx` | `<GatewayField>` with the gateway address |
 | `src/main/env.ts` | auto-updates always off |
 
 - Never change the version or migrations in `settings.store.ts`: upstream's next migration would
@@ -46,5 +48,7 @@ and settings from Feishin, close both apps and run `forkshin/import-settings.sh`
 
 ## Gateway address
 
-Derived from the server address (`navidrome.example.com` becomes `music-gateway.example.com`).
-It can be changed on the page, or set for a build with `VITE_MUSIC_GATEWAY_URL`.
+An optional field in the forms for adding and editing a Navidrome server, also behind the gear on
+the Download page. Saved per server. When empty, it follows the server address
+(`navidrome.example.com` becomes `music-gateway.example.com`, others get port 8090), or
+`VITE_MUSIC_GATEWAY_URL` from the build.

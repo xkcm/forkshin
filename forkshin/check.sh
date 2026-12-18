@@ -11,6 +11,8 @@ hooks() {
     hook src/renderer/router/app-router.tsx '{downloadRoute}'
     hook src/renderer/features/sidebar/components/sidebar-icon.tsx 'case DOWNLOAD_ROUTE:'
     hook src/renderer/features/settings/components/general/sidebar-reorder.tsx '[DOWNLOAD_SIDEBAR_ID, DOWNLOAD_LABEL_KEY]'
+    hook src/renderer/features/servers/components/add-server-form.tsx '<GatewayField '
+    hook src/renderer/features/servers/components/edit-server-form.tsx '<GatewayField '
     hook src/main/env.ts 'return true;'
     # The updater must still be started in one place only, behind the switch we force on.
     hook src/main/index.ts 'if (!disableAutoUpdates() &&'
@@ -20,7 +22,8 @@ hooks() {
 lint() {
     pnpm exec eslint --max-warnings=0 src/renderer/features/download src/main/env.ts \
         src/renderer/router/app-router.tsx src/renderer/features/sidebar/components/sidebar-icon.tsx \
-        src/renderer/features/settings/components/general/sidebar-reorder.tsx &&
+        src/renderer/features/settings/components/general/sidebar-reorder.tsx \
+        src/renderer/features/servers/components/{add,edit}-server-form.tsx &&
         pnpm exec stylelint 'src/renderer/features/download/**/*.css'
 }
 desktop() {

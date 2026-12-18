@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 
+import { defaultGatewayUrl, useGatewayUrls } from './gateway-url';
 import { ServerType, useCurrentServerWithCredential } from './host';
 
 export type DownloadRequest = {
@@ -66,7 +67,6 @@ export type Status = {
     features: { review: boolean; tracks: boolean };
 };
 
-const URL_STORAGE_KEY = 'forkshin_gateway_url';
 const IDLE = ['choosing', 'failed', 'needs_review', 'not_found', 'ready'];
 
 /** The gateway is working on it; nothing to do for the user. */
@@ -81,24 +81,11 @@ export class GatewayError extends Error {
     }
 }
 
-/** navidrome.example.com -> music-gateway.example.com, until the user sets an address. */
-const defaultGatewayUrl = (serverUrl: string): string => {
-    const fromBuild = import.meta.env.VITE_MUSIC_GATEWAY_URL as string | undefined;
-    if (fromBuild) return fromBuild;
-    try {
-        const url = new URL(serverUrl);
-        return url.hostname.startsWith('navidrome.')
-            ? `${url.protocol}//${url.host.replace('navidrome.', 'music-gateway.')}`
-            : `${url.protocol}//${url.hostname}:8090`;
-    } catch {
-        return '';
-    }
-};
-
 export const useGateway = () => {
     const server = useCurrentServerWithCredential();
-    const [savedUrl, setSavedUrl] = useState(() => localStorage.getItem(URL_STORAGE_KEY));
-    const url = savedUrl || defaultGatewayUrl(server?.url ?? '');
+    const { getUrl } = useGatewayUrls();
+    const serverUrl = server?.url ?? '';
+    const url = getUrl(serverUrl) ?? defaultGatewayUrl(serverUrl);
     const credential = server?.credential ?? '';
 
     const request = useCallback(
@@ -132,22 +119,15 @@ export const useGateway = () => {
         [credential, url],
     );
 
-    const setUrl = useCallback((value: string) => {
-        const next = value.trim().replace(/\/+$/, '');
-        if (next) localStorage.setItem(URL_STORAGE_KEY, next);
-        else localStorage.removeItem(URL_STORAGE_KEY);
-        setSavedUrl(next);
-    }, []);
-
     return useMemo(
         () => ({
             isSupported: server?.type === ServerType.NAVIDROME,
             request,
             serverId: server?.id ?? '',
-            setUrl,
+            serverUrl,
             url,
         }),
-        [request, server?.id, server?.type, setUrl, url],
+        [request, server?.id, server?.type, serverUrl, url],
     );
 };
 export type Gateway = ReturnType<typeof useGateway>;
