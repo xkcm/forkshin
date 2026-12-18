@@ -32,6 +32,10 @@ const source = {
     bitDepth: null, bitRate: 320, complete: true, folder: 'Music\\Smoke', format: 'mp3', hasFreeUploadSlot: true,
     id: 's', queueLength: 0, sampleRate: 44100, sizeBytes: 1e8, trackCount: 12, username: 'peer',
 };
+const similar = {
+    ...source, complete: false, difference: { extraTracks: 0, lengthSeconds: null, missingTracks: 2, version: null },
+    format: 'flac', id: 's2', trackCount: 10, username: 'peer2',
+};
 let job = null;
 let polls = 0;
 let authorization = '';
@@ -49,7 +53,7 @@ const server = http.createServer((req, res) => {
         }
         if (pathname.endsWith('/search')) return send([album]);
         if (pathname.endsWith('/editions')) return send([edition]);
-        if (pathname.endsWith('/sources')) return send([source]);
+        if (pathname.endsWith('/sources')) return send([source, similar]);
         if (pathname.endsWith('/download')) {
             job = { ...album, id: 'job', progress: 0, reason: 'mp3_only', releaseMbid: 'r', state: 'choosing' };
             return send({ jobId: 'job' }, 202);
@@ -156,6 +160,7 @@ const run = async () => {
     await step('MP3 needs a decision', `${button('Choose source')} && document.querySelector('main').innerText.includes('Nobody has it in FLAC')`);
     await js(`${button('Choose source')}.click()`);
     await step('sources are listed', option('MP3 320 kbps'));
+    await step('a similar source says what is different', option('2 tracks missing'));
     if (screenshot) await capture(screenshot.replace('.png', '-source.png'));
     await js(`${option('MP3 320 kbps')}.click()`);
     await step('the job shows progress', `document.querySelector('main').innerText.includes('Downloading 40%')`);

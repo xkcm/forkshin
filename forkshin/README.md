@@ -38,7 +38,7 @@ builds, the hooks below, and a click-through of the Download page in the real ap
 ## Install
 
 `forkshin/package.sh --linux AppImage`, then `forkshin/install.sh`. It installs to
-`~/Applications/forkshin`, adds the menu entry and the `forkshin` command, and needs no root. Run both
+`~/Applications/forkshin`, adds the menu entry (named Feishin) and the `forkshin` command, and needs no root. Run both
 again after `forkshin/sync.sh` to update; settings stay.
 
 ## Settings

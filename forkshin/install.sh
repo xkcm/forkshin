@@ -16,7 +16,7 @@ ln -sfn "$app/$name" "$HOME/.local/bin/forkshin"
 install -m 644 assets/icons/512x512.png "$data/icons/hicolor/512x512/apps/forkshin.png"
 cat > "$data/applications/forkshin.desktop" <<EOF
 [Desktop Entry]
-Name=Forkshin
+Name=Feishin
 Comment=Feishin with album downloads
 Exec="$app/$name" %U
 Icon=forkshin

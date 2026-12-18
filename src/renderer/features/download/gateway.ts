@@ -52,6 +52,13 @@ export type Source = {
     bitDepth: null | number;
     bitRate: null | number;
     complete: boolean;
+    /** Missing in gateways older than 1.2. */
+    difference?: {
+        extraTracks: number;
+        lengthSeconds: null | number;
+        missingTracks: number;
+        version: null | string;
+    };
     folder: string;
     format: string;
     hasFreeUploadSlot: boolean;
