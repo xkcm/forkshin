@@ -42,6 +42,8 @@ let authorization = '';
 let deleted = null;
 let imported = null;
 const waiting = { attempt: 3, files: 9, jobId: null, maxAttempts: 3, name: 'B', retryInSeconds: 0, sizeBytes: 3e8, state: 'needs_manual' };
+const demo = { ...waiting, files: 10, name: 'Demo #1' };
+let keptTags = null;
 const ofJob = { ...waiting, jobId: 'job', name: 'Radiohead - Smoke Album [1a2b3c4d]' };
 
 const server = http.createServer((req, res) => {
@@ -67,7 +69,18 @@ const server = http.createServer((req, res) => {
             });
             return;
         }
-        if (pathname.endsWith('/queue')) return send(imported ? [ofJob] : [waiting, ofJob]);
+        if (pathname.endsWith('/queue')) return send([!imported && waiting, ofJob, !keptTags && demo].filter(Boolean));
+        if (pathname.endsWith('/as-is')) {
+            keptTags = decodeURIComponent(pathname.split('/').at(-2));
+            return send({ imported: true });
+        }
+        if (pathname.includes('/queue/') && req.method === 'GET') {
+            const tracks = [{ artist: 'bambi', file: '01.flac', lengthSeconds: 125, number: '1/9', title: 'First Song' }];
+            return send({
+                candidates: [{ ...album, matchesFiles: false, mbid: 'deezer:5', title: 'Suggested Album' }],
+                tags: { album: 'B', artist: 'bambi', files: 9, tracks },
+            });
+        }
         if (pathname.endsWith('/queue/import')) {
             let body = '';
             req.on('data', (chunk) => (body += chunk));
@@ -231,14 +244,18 @@ const run = async () => {
     await js(`${button('Clear list')}.click()`);
     await step('the cleared list is empty', `document.querySelector('main').innerText.includes('Finished downloads will appear here')`);
 
-    await step('the Queue tab counts what waits', `${tab('Queue')}?.innerText.includes('2')`);
+    await step('the Queue tab counts what waits', `${tab('Queue')}?.innerText.includes('3')`);
     await js(`${tab('Queue')}.click()`);
     await step('it lists music added by hand', `document.querySelector('main').innerText.includes('Not recognized, choose what it is')`);
     await step('a folder of a download is settled in Pending', button('Show in Pending'));
     await js(`${button('Choose album')}.click()`);
     const found = option('Radiohead – Smoke Album');
     const what = `document.querySelector('main input[aria-label="What is it?"]')`;
-    await step('the panel suggests the folder name', `${what}?.value === 'B'`);
+    await step('the panel searches by the tags', `${what}?.value === 'bambi B'`);
+    await step('it suggests albums and compares the number of tracks', `${option('Suggested Album')}?.innerText.includes('The folder has 9 files')`);
+    await js(`${button('Show tracks')}.click()`);
+    await step('it shows the tracks', `document.querySelector('main').innerText.includes('1 · First Song · 2:05')`);
+    if (screenshot) await capture(screenshot.replace('.png', '-suggested.png'));
     await js(`${what}.focus(); ${what}.select()`);
     await window.webContents.insertText('bambi');
     await step('the new name is in the field', `${what}.value === 'bambi'`);
@@ -248,8 +265,13 @@ const run = async () => {
     await js(`${found}.click()`);
     await step('a MusicBrainz album needs an edition', option('deluxe'));
     await js(`${option('deluxe')}.click()`);
-    await step('the folder is imported', `document.body.innerText.includes('It will appear in the library in a moment') && !${button('Choose album')}`);
+    await step('the folder is imported', `document.body.innerText.includes('It will appear in the library in a moment') && !document.querySelector('main').innerText.includes('286 MB\\nNot recognized, choose what it is\\nChoose album\\nRadiohead')`);
     if (imported !== JSON.stringify({ directory: 'B', kind: 'album', mbid: 'r' })) throw new Error(`imported: ${imported}`);
+    await js(`${button('Choose album')}.click()`);
+    await step('a suggestion is there for the next folder', option('Suggested Album'));
+    await js(`${button('Keep the current tags')}.click()`);
+    await step('a folder can be imported with its tags', `!${button('Choose album')} && !document.querySelector('main').innerText.includes('Demo #1')`);
+    if (keptTags !== 'Demo #1') throw new Error(`kept tags: ${keptTags}`);
 
     await js(`location.hash = '#/library/folders'`);
     const row = `[...document.querySelectorAll('main *')].find((e) => !e.children.length && e.textContent.trim() === 'Old Artist')`;

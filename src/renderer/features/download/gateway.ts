@@ -66,6 +66,22 @@ export type Job = {
 };
 // Mirrors openapi.yaml of music-gateway.
 export type Kind = 'album' | 'track';
+/** What a folder of the queue is, as far as the server can tell. */
+export type QueueDetails = {
+    candidates: (Omit<Hit, 'navidromeAlbumId' | 'navidromeSongId'> & { matchesFiles: boolean })[];
+    tags: {
+        album: string;
+        artist: string;
+        files: number;
+        tracks: {
+            artist: string;
+            file: string;
+            lengthSeconds: null | number;
+            number: string;
+            title: string;
+        }[];
+    };
+};
 /** A folder that waits for the organizer. */
 export type QueueItem = {
     attempt: number;
@@ -239,6 +255,19 @@ export const useQueue = (gateway: Gateway) =>
         retry: false,
     });
 
+/** Fails with 404 in gateways older than 1.8. */
+export const useQueueDetails = (gateway: Gateway, name: string) =>
+    useQuery({
+        queryFn: ({ signal }) =>
+            gateway.request<QueueDetails>(`/api/queue/${encodeURIComponent(name)}`, { signal }),
+        queryKey: key(gateway, 'queue-details', name),
+        retry: false,
+        staleTime: 60_000,
+    });
+
+/** For an album, `mbid` must be one edition: the organizer does not know release groups. */
+export type ImportChoice = 'as-is' | { kind: Kind; mbid: string };
+
 /** Navidrome needs a moment to notice new files. */
 const LIBRARY_SCAN_MS = 15_000;
 
@@ -249,9 +278,15 @@ export const useQueueImport = (
 ) => {
     const queryClient = useQueryClient();
     return useMutation({
-        /** For an album, `mbid` must be one edition: the organizer does not know release groups. */
-        mutationFn: (body: { directory: string; kind: Kind; mbid: string }) =>
-            gateway.request('/api/queue/import', { body: JSON.stringify(body), method: 'POST' }),
+        mutationFn: ({ choice, directory }: { choice: ImportChoice; directory: string }) =>
+            choice === 'as-is'
+                ? gateway.request(`/api/queue/${encodeURIComponent(directory)}/as-is`, {
+                      method: 'POST',
+                  })
+                : gateway.request('/api/queue/import', {
+                      body: JSON.stringify({ directory, ...choice }),
+                      method: 'POST',
+                  }),
         onError,
         onSettled: () => queryClient.invalidateQueries({ queryKey: key(gateway, 'queue') }),
         onSuccess: () => {

@@ -61,9 +61,9 @@ export const QueueRow = ({ gateway, item, onError, onShowJob }: QueueRowProps) =
                     <ImportPanel
                         gateway={gateway}
                         item={item}
-                        onChoose={(kind, mbid) => {
+                        onChoose={(choice) => {
                             setIsOpen(false);
-                            importItem.mutate({ directory: item.name, kind, mbid });
+                            importItem.mutate({ choice, directory: item.name });
                         }}
                     />
                 )
