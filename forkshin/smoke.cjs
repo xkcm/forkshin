@@ -211,12 +211,13 @@ const run = async () => {
     await js(`${option('deluxe')}.click()`);
     await step('the Pending tab counts the new job', `${tab('Pending')}?.innerText.includes('1')`);
     if (JSON.parse(requested).provider !== 'othershop') throw new Error(`requested: ${requested}`);
-    await step('the job stays out of the search results', `${tab('Search results')}.ariaSelected === 'true' && !document.querySelector('main').innerText.includes('Nobody has it in FLAC')`);
+    await step('the job stays out of the search results', `${tab('Search results')}.ariaSelected === 'true' && !document.querySelector('main').innerText.includes('Not found in FLAC')`);
     if (screenshot) await capture(screenshot.replace('.png', '-results.png'));
     await step('the search result says what the job needs', button('Choose source'));
     await js(`${button('Choose source')}.click()`);
     await step('it leads to the Pending tab', `${tab('Pending')}.ariaSelected === 'true'`);
-    await step('MP3 needs a decision', `${button('Choose source')} && document.querySelector('main').innerText.includes('Nobody has it in FLAC')`);
+    await step('the search is only next to its results', `!document.querySelector('main form input:not([type=radio])')?.checkVisibility()`);
+    await step('MP3 needs a decision', `${button('Choose source')} && document.querySelector('main').innerText.includes('Not found in FLAC')`);
     await js(`${button('Choose source')}.click()`);
     await step('sources are listed', option('MP3 320 kbps'));
     await step('a similar source says what is different', option('2 tracks missing'));

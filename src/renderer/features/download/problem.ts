@@ -1,7 +1,7 @@
 import { TFunction } from 'i18next';
 
 import { Failure } from './gateway';
-import { providerName } from './provider-name';
+import { sourceName } from './provider-name';
 
 type Problem = Partial<Pick<Failure, 'source' | 'stage'>> & {
     code?: null | string;
@@ -15,9 +15,7 @@ export const describeProblem = (
     t: TFunction,
 ) => {
     const who = [
-        providerName(provider),
-        // Some providers have only themselves as the source.
-        source !== provider && source,
+        sourceName(provider, source ?? ''),
         stage === 'search' && t('forkshin.problem.search'),
     ]
         .filter(Boolean)

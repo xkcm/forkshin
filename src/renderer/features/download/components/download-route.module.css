@@ -68,3 +68,7 @@
 .option:focus-visible {
     border-color: var(--theme-colors-primary);
 }
+
+.search {
+    margin-bottom: var(--theme-spacing-md);
+}

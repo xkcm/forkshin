@@ -202,39 +202,6 @@ const DownloadPage = () => {
                             <Text>{describeProblem({ code, message, provider }, t)}</Text>
                         </Group>
                     ))}
-                    <form onSubmit={submitSearch}>
-                        <Group wrap="nowrap">
-                            {status.data?.features.tracks && (
-                                <SegmentedControl
-                                    data={[
-                                        { label: t('forkshin.kind.album'), value: 'album' },
-                                        { label: t('forkshin.kind.track'), value: 'track' },
-                                    ]}
-                                    onChange={(value) =>
-                                        setView((view) => ({ ...view, kind: value as Kind }))
-                                    }
-                                    value={kind}
-                                />
-                            )}
-                            <TextInput
-                                aria-label={t('forkshin.searchPlaceholder')}
-                                autoFocus
-                                className={styles.grow}
-                                onChange={(event) => setInput(event.currentTarget.value)}
-                                placeholder={t('forkshin.searchPlaceholder')}
-                                value={input}
-                            />
-                            <Button
-                                disabled={input.trim().length < 2}
-                                loading={search.isFetching}
-                                type="submit"
-                                variant="filled"
-                            >
-                                {t('forkshin.action.search')}
-                            </Button>
-                        </Group>
-                    </form>
-
                     <Tabs
                         onChange={(value) => setTab(value as DownloadTab)}
                         // An older gateway has no queue, and then there is no such tab.
@@ -267,6 +234,41 @@ const DownloadPage = () => {
                             <Tabs.Tab value="downloaded">{t('forkshin.tab.downloaded')}</Tabs.Tab>
                         </Tabs.List>
                         <Tabs.Panel value="results">
+                            <form className={styles.search} onSubmit={submitSearch}>
+                                <Group wrap="nowrap">
+                                    {status.data?.features.tracks && (
+                                        <SegmentedControl
+                                            data={[
+                                                { label: t('forkshin.kind.album'), value: 'album' },
+                                                { label: t('forkshin.kind.track'), value: 'track' },
+                                            ]}
+                                            onChange={(value) =>
+                                                setView((view) => ({
+                                                    ...view,
+                                                    kind: value as Kind,
+                                                }))
+                                            }
+                                            value={kind}
+                                        />
+                                    )}
+                                    <TextInput
+                                        aria-label={t('forkshin.searchPlaceholder')}
+                                        autoFocus
+                                        className={styles.grow}
+                                        onChange={(event) => setInput(event.currentTarget.value)}
+                                        placeholder={t('forkshin.searchPlaceholder')}
+                                        value={input}
+                                    />
+                                    <Button
+                                        disabled={input.trim().length < 2}
+                                        loading={search.isFetching}
+                                        type="submit"
+                                        variant="filled"
+                                    >
+                                        {t('forkshin.action.search')}
+                                    </Button>
+                                </Group>
+                            </form>
                             {!query && (
                                 <Text variant="secondary">{t('forkshin.empty.results')}</Text>
                             )}

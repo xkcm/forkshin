@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { describeState } from '../describe-state';
 import { DownloadRequest, Gateway, Hit, Job } from '../gateway';
 import { Button, Group, Icon, Text } from '../host';
 import { AlbumRow, LibraryActions } from './album-row';
@@ -68,8 +69,7 @@ export const HitRow = ({
                     <Button onClick={onShowJob}>
                         {job.state === 'choosing'
                             ? t('forkshin.action.chooseSource')
-                            : t(`forkshin.state.${job.state}`, { defaultValue: job.state })}
-                        {job.state === 'downloading' && ` ${Math.round(job.progress * 100)}%`}
+                            : describeState(job, t)}
                     </Button>
                 ) : (
                     <Button

@@ -2,10 +2,11 @@ import { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { describeState } from '../describe-state';
 import { Download, Gateway, isActive, Job } from '../gateway';
 import { ActionIcon, Button, Progress, Text } from '../host';
 import { describeProblem } from '../problem';
-import { providerName } from '../provider-name';
+import { providerName, sourceName } from '../provider-name';
 import { AlbumRow, LibraryActions } from './album-row';
 import { EditionPanel } from './edition-panel';
 import { SourcePanel } from './source-panel';
@@ -13,8 +14,7 @@ import { SourcePanel } from './source-panel';
 /** Where it comes from and, while it is coming, how far it is. */
 const describe = (download: Download, isDownloading: boolean, t: TFunction) =>
     [
-        providerName(download.provider),
-        download.source,
+        sourceName(download.provider, download.source),
         download.format.toUpperCase(),
         isDownloading &&
             t('forkshin.files', { done: download.filesDone, total: download.filesTotal }),
@@ -116,13 +116,18 @@ export const JobRow = ({
             title={job.title || '…'}
         >
             <Text size="sm" variant="secondary">
-                {/* A newer gateway can send a state this version does not know. */}
-                {t(`forkshin.state.${job.state}`, { defaultValue: job.state })}
-                {isDownloading && ` ${Math.round(job.progress * 100)}%`}
+                {describeState(job, t)}
                 {job.reason &&
                     `: ${t(`forkshin.reason.${job.reason}`, { defaultValue: job.reason })}`}
             </Text>
-            {job.download && !isChoosing && (
+            {/* Otherwise "not found" would seem to be about all of them. */}
+            {job.provider && !job.download && (
+                <Text size="sm" variant="secondary">
+                    {t('forkshin.onlyProvider', { provider: providerName(job.provider) })}
+                </Text>
+            )}
+            {/* After a failure the lines below say where it was. */}
+            {job.download && !isChoosing && job.state !== 'failed' && (
                 <Text overflow="hidden" size="sm" variant="secondary">
                     {describe(job.download, isDownloading, t)}
                 </Text>

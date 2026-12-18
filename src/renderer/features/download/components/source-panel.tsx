@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Gateway, Source, useSources } from '../gateway';
 import { Group, SegmentedControl, Spinner, Text } from '../host';
-import { providerName } from '../provider-name';
+import { providerName, sourceName } from '../provider-name';
 import styles from './download-route.module.css';
 
 const quality = (source: Source) => {
@@ -81,6 +81,7 @@ export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
                     />
                 </Group>
             )}
+            {shown?.length === 0 && <Text size="sm">{t('forkshin.noResults')}</Text>}
             {shown?.map((source) => (
                 <button
                     className={styles.option}
@@ -92,7 +93,8 @@ export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
                         {[
                             quality(source),
                             t('forkshin.tracks', { count: source.trackCount }),
-                            `${Math.round(source.sizeBytes / 1024 ** 2)} MB`,
+                            // A provider without users gives only an estimate.
+                            `${source.username === source.provider ? '~' : ''}${Math.round(source.sizeBytes / 1024 ** 2)} MB`,
                             availability(source, t),
                         ]
                             .filter(Boolean)
@@ -104,8 +106,8 @@ export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
                         </Text>
                     )}
                     <Text size="sm" variant="secondary">
-                        {source.provider && `${providerName(source.provider)} · `}
-                        {source.username}: {source.folder.split(/[\\/]/).slice(-2).join(' / ')}
+                        {sourceName(source.provider ?? 'slskd', source.username)}:{' '}
+                        {source.folder.split(/[\\/]/).slice(-2).join(' / ')}
                     </Text>
                 </button>
             ))}
