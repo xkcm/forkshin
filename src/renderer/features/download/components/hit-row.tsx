@@ -14,6 +14,7 @@ interface HitRowProps {
     job?: Job;
     onDownload: (request: DownloadRequest) => void;
     onShowJob: () => void;
+    providers?: string[];
 }
 
 export const HitRow = ({
@@ -24,6 +25,7 @@ export const HitRow = ({
     job,
     onDownload,
     onShowJob,
+    providers,
 }: HitRowProps) => {
     const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
@@ -64,10 +66,11 @@ export const HitRow = ({
                     <EditionPanel
                         gateway={gateway}
                         mbid={mbid}
-                        onChoose={(releaseMbid, pick) => {
+                        onChoose={(releaseMbid, options) => {
                             setIsOpen(false);
-                            onDownload({ kind, mbid, pick, releaseMbid });
+                            onDownload({ kind, mbid, releaseMbid, ...options });
                         }}
+                        providers={providers}
                         showSourceOption
                     />
                 )

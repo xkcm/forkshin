@@ -24,6 +24,8 @@ export type DownloadRequest = {
     kind: Kind;
     mbid: string;
     pick?: 'auto' | 'manual';
+    /** The only provider to ask; without it, all of them. */
+    provider?: null | string;
     releaseMbid?: null | string;
 };
 export type Edition = {
@@ -59,6 +61,8 @@ export type Job = {
     navidromeAlbumId: null | string;
     navidromeSongId: null | string;
     progress: number;
+    /** The only provider that was asked. Missing in gateways older than 1.10. */
+    provider?: null | string;
     reason: null | string;
     releaseMbid: null | string;
     state: string;
@@ -120,7 +124,8 @@ export type Source = {
 };
 export type Status = {
     disk: { freeBytes: null | number; minFreeBytes: number; ok: boolean };
-    features: { delete?: boolean; review: boolean; tracks: boolean };
+    features: { chooseProvider?: boolean; delete?: boolean; review: boolean; tracks: boolean };
+    providers?: string[];
 };
 
 const IDLE = ['choosing', 'failed', 'needs_review', 'not_found', 'ready'];
@@ -315,8 +320,8 @@ export const useJobActions = (gateway: Gateway) => {
         gateway.request(path, { body: JSON.stringify(body), method: 'POST' });
 
     const download = useMutation({
-        mutationFn: ({ kind, mbid, pick, releaseMbid }: DownloadRequest) =>
-            post('/api/download', { kind, mbid, pick, releaseMbid }),
+        mutationFn: ({ kind, mbid, pick, provider, releaseMbid }: DownloadRequest) =>
+            post('/api/download', { kind, mbid, pick, provider, releaseMbid }),
         onSettled,
     });
     const choose = useMutation({

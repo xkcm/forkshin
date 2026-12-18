@@ -44,6 +44,7 @@ let imported = null;
 const waiting = { attempt: 3, files: 9, jobId: null, maxAttempts: 3, name: 'B', retryInSeconds: 0, sizeBytes: 3e8, state: 'needs_manual' };
 const demo = { ...waiting, files: 10, name: 'Demo #1' };
 let keptTags = null;
+let requested = '';
 const ofJob = { ...waiting, jobId: 'job', name: 'Radiohead - Smoke Album [1a2b3c4d]' };
 
 const server = http.createServer((req, res) => {
@@ -55,7 +56,7 @@ const server = http.createServer((req, res) => {
     if (pathname.startsWith('/gateway/')) {
         authorization = req.headers.authorization ?? '';
         if (pathname.endsWith('/status')) {
-            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { delete: true, review: true, tracks: true } });
+            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { chooseProvider: true, delete: true, review: true, tracks: true }, providers: ['slskd', 'othershop'] });
         }
         if (pathname.includes('/library/')) {
             let body = '';
@@ -94,6 +95,7 @@ const server = http.createServer((req, res) => {
         if (pathname.endsWith('/editions')) return send([edition]);
         if (pathname.endsWith('/sources')) return send([source, similar]);
         if (pathname.endsWith('/download')) {
+            req.on('data', (chunk) => (requested += chunk));
             job = { ...album, id: 'job', progress: 0, reason: 'mp3_only', releaseMbid: 'r', state: 'choosing' };
             return send({ jobId: 'job' }, 202);
         }
@@ -201,9 +203,14 @@ const run = async () => {
     await step('tracks can be searched too', `document.querySelector('main').innerText.includes('Tracks')`);
     await js(`${button('Download')}.click()`);
     await step('editions are listed', option('deluxe'));
+    const provider = (text) => `[...document.querySelectorAll('main [role=radiogroup] label')].find((l) => l.checkVisibility() && l.innerText.trim() === '${text}')`;
+    await step('the provider can be chosen before the download', provider('othershop'));
+    await js(`${provider('othershop')}.click()`);
+    await new Promise((resolve) => setTimeout(resolve, 300));
     if (screenshot) await capture(screenshot.replace('.png', '-edition.png'));
     await js(`${option('deluxe')}.click()`);
     await step('the Pending tab counts the new job', `${tab('Pending')}?.innerText.includes('1')`);
+    if (JSON.parse(requested).provider !== 'othershop') throw new Error(`requested: ${requested}`);
     await step('the job stays out of the search results', `${tab('Search results')}.ariaSelected === 'true' && !document.querySelector('main').innerText.includes('Nobody has it in FLAC')`);
     if (screenshot) await capture(screenshot.replace('.png', '-results.png'));
     await step('the search result says what the job needs', button('Choose source'));
@@ -214,7 +221,6 @@ const run = async () => {
     await step('sources are listed', option('MP3 320 kbps'));
     await step('a similar source says what is different', option('2 tracks missing'));
     if (screenshot) await capture(screenshot.replace('.png', '-source.png'));
-    const provider = (text) => `[...document.querySelectorAll('main [role=radiogroup] label')].find((l) => l.innerText.trim() === '${text}')`;
     await step('every source names its provider', `${option('Soulseek · peer')} && ${option('othershop · peer2')}`);
     await js(`${provider('othershop')}.click()`);
     await step('one provider can be chosen', `${option('othershop · peer2')} && !${option('Soulseek · peer')}`);

@@ -271,6 +271,11 @@ const DownloadPage = () => {
                                             download.mutate(request, { onError })
                                         }
                                         onShowJob={() => setTab('pending')}
+                                        providers={
+                                            status.data?.features.chooseProvider
+                                                ? status.data.providers
+                                                : undefined
+                                        }
                                     />
                                 ))}
                             </Stack>
