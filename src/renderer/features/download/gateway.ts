@@ -7,6 +7,19 @@ import { defaultGatewayUrl, useGatewayUrls } from './gateway-url';
 import { useCurrentServerWithCredential } from '/@/renderer/store';
 import { ServerType } from '/@/shared/types/domain-types';
 
+/** What is downloaded and how far; stays after the download. */
+export type Download = {
+    bitRate: null | number;
+    bytes: number;
+    filesDone: number;
+    filesTotal: number;
+    folder: string;
+    format: string;
+    provider: string;
+    sizeBytes: number;
+    source: string;
+    speedBytesPerSecond: number;
+};
 export type DownloadRequest = {
     kind: Kind;
     mbid: string;
@@ -38,6 +51,8 @@ export type Hit = {
 export type Job = {
     artist: string;
     coverUrl: string;
+    /** Missing in gateways older than 1.6. */
+    download?: Download | null;
     id: string;
     kind: Kind;
     mbid: string;
@@ -66,10 +81,13 @@ export type Source = {
     format: string;
     hasFreeUploadSlot: boolean;
     id: string;
+    /** Missing in gateways older than 1.4. */
+    provider?: string;
     queueLength: number;
     sampleRate: null | number;
     sizeBytes: number;
     trackCount: number;
+    uploadSpeed?: number;
     username: string;
 };
 export type Status = {

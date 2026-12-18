@@ -30,11 +30,11 @@ const edition = {
 };
 const source = {
     bitDepth: null, bitRate: 320, complete: true, folder: 'Music\\Smoke', format: 'mp3', hasFreeUploadSlot: true,
-    id: 's', queueLength: 0, sampleRate: 44100, sizeBytes: 1e8, trackCount: 12, username: 'peer',
+    id: 's', queueLength: 0, sampleRate: 44100, sizeBytes: 1e8, provider: 'slskd', trackCount: 12, uploadSpeed: 1e6, username: 'peer',
 };
 const similar = {
     ...source, complete: false, difference: { extraTracks: 0, lengthSeconds: null, missingTracks: 2, version: null },
-    format: 'flac', id: 's2', trackCount: 10, username: 'peer2',
+    format: 'flac', id: 's2', provider: 'othershop', trackCount: 10, uploadSpeed: 0, username: 'peer2',
 };
 let job = null;
 let polls = 0;
@@ -72,7 +72,8 @@ const server = http.createServer((req, res) => {
             return send({ jobId: 'job' }, 202);
         }
         if (pathname.endsWith('/source')) {
-            Object.assign(job, { progress: 0.4, reason: null, state: 'downloading' });
+            const download = { bitRate: 320, bytes: 4e7, filesDone: 5, filesTotal: 12, folder: 'Music\\Smoke', format: 'mp3', provider: 'slskd', sizeBytes: 1e8, source: 'peer', speedBytesPerSecond: 3 * 1024 ** 2 };
+            Object.assign(job, { download, progress: 0.4, reason: null, state: 'downloading' });
             return send(job, 202);
         }
         if (pathname.endsWith('/import')) {
@@ -83,7 +84,7 @@ const server = http.createServer((req, res) => {
             job = null;
             return res.writeHead(204).end();
         }
-        if (job?.state === 'downloading' && ++polls > 2) {
+        if (job?.state === 'downloading' && ++polls > 4) {
             Object.assign(job, { reason: 'not_imported', state: 'needs_review' });
         }
         return send(job ? [job] : []);
@@ -187,8 +188,17 @@ const run = async () => {
     await step('sources are listed', option('MP3 320 kbps'));
     await step('a similar source says what is different', option('2 tracks missing'));
     if (screenshot) await capture(screenshot.replace('.png', '-source.png'));
+    const provider = (text) => `[...document.querySelectorAll('main [role=radiogroup] label')].find((l) => l.innerText.trim() === '${text}')`;
+    await step('every source names its provider', `${option('Soulseek · peer')} && ${option('othershop · peer2')}`);
+    await js(`${provider('othershop')}.click()`);
+    await step('one provider can be chosen', `${option('othershop · peer2')} && !${option('Soulseek · peer')}`);
+    if (screenshot) await capture(screenshot.replace('.png', '-provider.png'));
+    await js(`${provider('Soulseek')}.click()`);
+    await step('and another one', `${option('Soulseek · peer')} && !${option('othershop · peer2')}`);
     await js(`${option('MP3 320 kbps')}.click()`);
     await step('the job shows progress', `document.querySelector('main').innerText.includes('Downloading 40%')`);
+    await step('it says where the files come from and how fast', `document.querySelector('main').innerText.includes('Soulseek · peer · MP3 · 5/12 files · 3.0 MB/s')`);
+    if (screenshot) await capture(screenshot.replace('.png', '-progress.png'));
     await step('an uncertain album can be reviewed', button('Add to library as…'));
     await js(`${button('Add to library as…')}.click()`);
     await step('the review lists editions', option('deluxe'));

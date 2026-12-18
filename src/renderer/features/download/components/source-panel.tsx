@@ -1,8 +1,10 @@
 import { TFunction } from 'i18next';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Gateway, Source, useSources } from '../gateway';
-import { Spinner, Text } from '../host';
+import { Group, SegmentedControl, Spinner, Text } from '../host';
+import { providerName } from '../provider-name';
 import styles from './download-route.module.css';
 
 const quality = (source: Source) => {
@@ -11,6 +13,14 @@ const quality = (source: Source) => {
         return `${format} ${source.bitDepth}/${source.sampleRate / 1000}`;
     }
     return source.bitRate ? `${format} ${source.bitRate} kbps` : format;
+};
+
+const ALL = '';
+
+/** Providers without other users, e.g. shops, have no queues: they report no speed either. */
+const availability = (source: Source, t: TFunction) => {
+    if (!source.hasFreeUploadSlot) return t('forkshin.source.queue', { count: source.queueLength });
+    return source.uploadSpeed === 0 ? null : t('forkshin.source.free');
 };
 
 /** Why this is not exactly what the user wanted; empty when it is. */
@@ -38,13 +48,40 @@ interface SourcePanelProps {
 export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
     const { t } = useTranslation();
     const sources = useSources(gateway, jobId);
+    const [chosenProvider, setChosenProvider] = useState(ALL);
 
     if (sources.isLoading) return <Spinner />;
     if (sources.error) return <Text role="alert">{sources.error.message}</Text>;
 
+    const providers = [...new Set(sources.data?.flatMap(({ provider }) => provider ?? []))];
+    const shownProvider = providers.includes(chosenProvider) ? chosenProvider : ALL;
+    const shown = sources.data?.filter(
+        ({ provider }) => shownProvider === ALL || provider === shownProvider,
+    );
+
     return (
         <div className={styles.panel}>
-            {sources.data?.map((source) => (
+            {providers.length > 1 && (
+                <Group gap="sm">
+                    <Text fw={500} size="sm">
+                        {t('forkshin.source.provider')}
+                    </Text>
+                    <SegmentedControl
+                        aria-label={t('forkshin.source.provider')}
+                        data={[
+                            { label: t('forkshin.source.providerAll'), value: ALL },
+                            ...providers.map((provider) => ({
+                                label: providerName(provider),
+                                value: provider,
+                            })),
+                        ]}
+                        onChange={setChosenProvider}
+                        size="xs"
+                        value={shownProvider}
+                    />
+                </Group>
+            )}
+            {shown?.map((source) => (
                 <button
                     className={styles.option}
                     key={source.id}
@@ -56,9 +93,7 @@ export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
                             quality(source),
                             t('forkshin.tracks', { count: source.trackCount }),
                             `${Math.round(source.sizeBytes / 1024 ** 2)} MB`,
-                            source.hasFreeUploadSlot
-                                ? t('forkshin.source.free')
-                                : t('forkshin.source.queue', { count: source.queueLength }),
+                            availability(source, t),
                         ]
                             .filter(Boolean)
                             .join(' · ')}
@@ -69,6 +104,7 @@ export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
                         </Text>
                     )}
                     <Text size="sm" variant="secondary">
+                        {source.provider && `${providerName(source.provider)} · `}
                         {source.username}: {source.folder.split(/[\\/]/).slice(-2).join(' / ')}
                     </Text>
                 </button>

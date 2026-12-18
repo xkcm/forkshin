@@ -1,11 +1,28 @@
+import { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Gateway, isActive, Job } from '../gateway';
+import { Download, Gateway, isActive, Job } from '../gateway';
 import { ActionIcon, Button, Progress, Text } from '../host';
+import { providerName } from '../provider-name';
 import { AlbumRow, LibraryActions } from './album-row';
 import { EditionPanel } from './edition-panel';
 import { SourcePanel } from './source-panel';
+
+/** Where it comes from and, while it is coming, how far it is. */
+const describe = (download: Download, isDownloading: boolean, t: TFunction) =>
+    [
+        providerName(download.provider),
+        download.source,
+        download.format.toUpperCase(),
+        isDownloading &&
+            t('forkshin.files', { done: download.filesDone, total: download.filesTotal }),
+        isDownloading &&
+            download.speedBytesPerSecond > 0 &&
+            `${(download.speedBytesPerSecond / 1024 ** 2).toFixed(1)} MB/s`,
+    ]
+        .filter(Boolean)
+        .join(' · ');
 
 interface JobRowProps {
     canReview: boolean;
@@ -97,6 +114,11 @@ export const JobRow = ({
                 {job.reason &&
                     `: ${t(`forkshin.reason.${job.reason}`, { defaultValue: job.reason })}`}
             </Text>
+            {job.download && !isChoosing && (
+                <Text overflow="hidden" size="sm" variant="secondary">
+                    {describe(job.download, isDownloading, t)}
+                </Text>
+            )}
             {active && (
                 <Progress
                     animated={!isDownloading}
