@@ -3,6 +3,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+    DownloadRequest,
     GatewayError,
     Job,
     Kind,
@@ -57,6 +58,7 @@ const DownloadPage = () => {
         key: 'forkshin_download_view',
     });
     const [input, setInput] = useState(query);
+    const [manualMbid, setManualMbid] = useState<null | string>(null);
     const [isEditingUrl, setIsEditingUrl] = useState(false);
 
     const status = useGatewayStatus(gateway);
@@ -93,6 +95,12 @@ const DownloadPage = () => {
     }
 
     const setTab = (next: DownloadTab) => setView((view) => ({ ...view, tab: next }));
+    const startDownload = (request: DownloadRequest) => {
+        download.mutate(request, { onError });
+        if (request.pick !== 'manual') return;
+        setManualMbid(request.mbid);
+        setTab('pending');
+    };
     const submitSearch = (event: FormEvent) => {
         event.preventDefault();
         const next = input.trim();
@@ -131,6 +139,7 @@ const DownloadPage = () => {
                         }
                         onRemove={() => remove.mutate(job.id, { onError })}
                         onRetry={() => download.mutate(job, { onError })}
+                        opensSources={job.mbid === manualMbid}
                     />
                 ))}
             </Stack>
@@ -267,9 +276,7 @@ const DownloadPage = () => {
                                         }
                                         job={jobByMbid.get(hit.mbid)}
                                         key={hit.mbid}
-                                        onDownload={(request) =>
-                                            download.mutate(request, { onError })
-                                        }
+                                        onDownload={startDownload}
                                         onShowJob={() => setTab('pending')}
                                         providers={
                                             status.data?.features.chooseProvider

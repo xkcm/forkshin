@@ -32,6 +32,8 @@ interface JobRowProps {
     onImport: (releaseMbid?: string) => void;
     onRemove: () => void;
     onRetry: () => void;
+    /** The user asked for the list of sources, so it opens as soon as it is there. */
+    opensSources: boolean;
 }
 
 export const JobRow = ({
@@ -42,12 +44,14 @@ export const JobRow = ({
     onImport,
     onRemove,
     onRetry,
+    opensSources,
 }: JobRowProps) => {
     const { t } = useTranslation();
-    const [isOpen, setIsOpen] = useState(false);
+    const [isToggled, setIsOpen] = useState<boolean | null>(null);
     const active = isActive(job);
     const isDownloading = job.state === 'downloading';
     const isChoosing = job.state === 'choosing';
+    const isOpen = isToggled ?? (opensSources && isChoosing);
     const isReviewing = job.state === 'needs_review' && canReview;
     const removeLabel = t(active ? 'forkshin.action.cancel' : 'forkshin.action.remove');
 

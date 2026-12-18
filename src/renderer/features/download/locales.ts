@@ -20,6 +20,7 @@ const en = {
         settings: 'Gateway address',
         showJob: 'Show in Pending',
         showTracks: 'Show tracks',
+        start: 'Start',
     },
     delete: {
         changed: 'The library has changed in the meantime. Try again.',
@@ -38,7 +39,7 @@ const en = {
     edition: {
         discs_one: '{{count}} disc',
         discs_other: '{{count}} discs',
-        manual: 'Let me choose the source myself',
+        manual: 'Show the list of sources before downloading',
         title: 'Which edition?',
     },
     empty: {
@@ -149,6 +150,7 @@ const pl = {
         settings: 'Adres gatewaya',
         showJob: 'Pokaż w „W toku”',
         showTracks: 'Pokaż utwory',
+        start: 'Rozpocznij',
     },
     delete: {
         changed: 'Biblioteka zmieniła się w międzyczasie. Spróbuj ponownie.',
@@ -173,7 +175,7 @@ const pl = {
         discs_many: '{{count}} płyt',
         discs_one: '{{count}} płyta',
         discs_other: '{{count}} płyty',
-        manual: 'Chcę sam wybrać źródło',
+        manual: 'Pokaż listę źródeł przed pobraniem',
         title: 'Które wydanie?',
     },
     empty: {
