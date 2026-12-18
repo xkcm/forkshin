@@ -27,6 +27,7 @@ builds, the hooks below, and a click-through of the Download page in the real ap
 | `src/renderer/features/settings/components/general/sidebar-reorder.tsx` | item can be hidden and moved |
 | `src/renderer/features/servers/components/{add,edit}-server-form.tsx` | `<GatewayField>` with the gateway address |
 | `src/renderer/features/context-menu/menus/{folder,song}-context-menu.tsx` | `<DeleteFromLibraryAction>`, visible only in the Folders view |
+| `src/renderer/features/player/audio-player/{web,mpv}-player.tsx` | stop cuts the sound at once, only pause fades out |
 | `src/main/env.ts` | auto-updates always off |
 
 - Never change the version or migrations in `settings.store.ts`: upstream's next migration would

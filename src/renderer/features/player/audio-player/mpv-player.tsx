@@ -110,7 +110,15 @@ export function MpvPlayer() {
             onPlayerStatus: async (properties) => {
                 const status = properties.status;
                 const volume = usePlayerStore.getState().player.volume;
-                if (audioFadeOnStatusChange) {
+                // A stop has already moved to the start, so a fade would play the beginning.
+                const isStopped = status === PlayerStatus.STOPPED;
+                if (isStopped) {
+                    if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current);
+                    fadeIntervalRef.current = null;
+                    playerRef.current?.pause();
+                }
+
+                if (audioFadeOnStatusChange && !isStopped) {
                     if (status === PlayerStatus.PLAYING) {
                         fadeAndSetStatus(0, volume, PLAY_PAUSE_FADE_DURATION, PlayerStatus.PLAYING);
                     } else {

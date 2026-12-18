@@ -15,6 +15,8 @@ hooks() {
     hook src/renderer/features/servers/components/edit-server-form.tsx '<GatewayField '
     hook src/renderer/features/context-menu/menus/folder-context-menu.tsx '<DeleteFromLibraryAction '
     hook src/renderer/features/context-menu/menus/song-context-menu.tsx '<DeleteFromLibraryAction '
+    hook src/renderer/features/player/audio-player/web-player.tsx 'audioFadeOnStatusChange && !isStopped'
+    hook src/renderer/features/player/audio-player/mpv-player.tsx 'audioFadeOnStatusChange && !isStopped'
     hook src/main/env.ts 'return true;'
     # The updater must still be started in one place only, behind the switch we force on.
     hook src/main/index.ts 'if (!disableAutoUpdates() &&'
@@ -26,7 +28,8 @@ lint() {
         src/renderer/router/app-router.tsx src/renderer/features/sidebar/components/sidebar-icon.tsx \
         src/renderer/features/settings/components/general/sidebar-reorder.tsx \
         src/renderer/features/servers/components/{add,edit}-server-form.tsx \
-        src/renderer/features/context-menu/menus/{folder,song}-context-menu.tsx &&
+        src/renderer/features/context-menu/menus/{folder,song}-context-menu.tsx \
+        src/renderer/features/player/audio-player/{web,mpv}-player.tsx &&
         pnpm exec stylelint 'src/renderer/features/download/**/*.css'
 }
 desktop() {
