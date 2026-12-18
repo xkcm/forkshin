@@ -66,6 +66,18 @@ export type Job = {
 };
 // Mirrors openapi.yaml of music-gateway.
 export type Kind = 'album' | 'track';
+/** A folder that waits for the organizer. */
+export type QueueItem = {
+    attempt: number;
+    files: number;
+    /** Null for music that was added by hand. */
+    jobId: null | string;
+    maxAttempts: number;
+    name: string;
+    retryInSeconds: number;
+    sizeBytes: number;
+    state: string;
+};
 export type Source = {
     bitDepth: null | number;
     bitRate: null | number;
@@ -216,6 +228,42 @@ export const useJobs = (gateway: Gateway) =>
         refetchInterval: ({ state }) => (state.data?.some(isActive) ? 1500 : 15_000),
         retry: false,
     });
+
+/** Fails with 404 in gateways older than 1.6. */
+export const useQueue = (gateway: Gateway) =>
+    useQuery({
+        enabled: gateway.isSupported,
+        queryFn: ({ signal }) => gateway.request<QueueItem[]>('/api/queue', { signal }),
+        queryKey: key(gateway, 'queue'),
+        refetchInterval: ({ state }) => (state.data?.length ? 3000 : 15_000),
+        retry: false,
+    });
+
+/** Navidrome needs a moment to notice new files. */
+const LIBRARY_SCAN_MS = 15_000;
+
+// The callbacks belong to the mutation: the row can be gone before the answer comes.
+export const useQueueImport = (
+    gateway: Gateway,
+    { onError, onSuccess }: { onError: (error: Error) => void; onSuccess: () => void },
+) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        /** For an album, `mbid` must be one edition: the organizer does not know release groups. */
+        mutationFn: (body: { directory: string; kind: Kind; mbid: string }) =>
+            gateway.request('/api/queue/import', { body: JSON.stringify(body), method: 'POST' }),
+        onError,
+        onSettled: () => queryClient.invalidateQueries({ queryKey: key(gateway, 'queue') }),
+        onSuccess: () => {
+            onSuccess();
+            setTimeout(() => {
+                queryClient.invalidateQueries({ queryKey: [gateway.serverId, 'albums'] });
+                queryClient.invalidateQueries({ queryKey: [gateway.serverId, 'songs'] });
+                queryClient.invalidateQueries({ queryKey: key(gateway, 'search') });
+            }, LIBRARY_SCAN_MS);
+        },
+    });
+};
 
 export const useJobActions = (gateway: Gateway) => {
     const queryClient = useQueryClient();

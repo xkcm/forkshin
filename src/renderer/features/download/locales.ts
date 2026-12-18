@@ -8,6 +8,7 @@ const en = {
         chooseSource: 'Choose source',
         clear: 'Clear list',
         download: 'Download',
+        identify: 'Choose album',
         open: 'Open',
         play: 'Play',
         remove: 'Remove from list',
@@ -15,6 +16,7 @@ const en = {
         save: 'Save',
         search: 'Search',
         settings: 'Gateway address',
+        showJob: 'Show in Pending',
     },
     delete: {
         changed: 'The library has changed in the meantime. Try again.',
@@ -39,6 +41,7 @@ const en = {
     empty: {
         downloaded: 'Finished downloads will appear here.',
         pending: 'Nothing is being downloaded.',
+        queue: 'Nothing is waiting to be added to the library.',
         results: 'Search for an artist and title to find music to download.',
     },
     error: {
@@ -53,6 +56,20 @@ const en = {
     kind: { album: 'Albums', track: 'Tracks' },
     navidromeOnly: 'Downloading works only with a Navidrome server.',
     noResults: 'Nothing found',
+    queueItem: {
+        done: 'Added. It will appear in the library in a moment.',
+        files_one: '{{count}} file',
+        files_other: '{{count}} files',
+        slow: 'This takes longer than usual. The server is still working on it.',
+        what: 'What is it?',
+    },
+    queueState: {
+        importing: 'Adding to library',
+        needs_manual: 'Not recognized, choose what it is',
+        queued: 'Waiting for its turn',
+        receiving: 'Files are still arriving',
+        waiting: 'Not recognized yet, next try in {{minutes}} min ({{attempt}}/{{max}})',
+    },
     reason: {
         all_sources_failed: 'Every user who has it failed or never answered',
         import_failed: 'The organizer could not add it to the library',
@@ -93,7 +110,12 @@ const en = {
         ready: 'Ready',
         searching: 'Looking for sources',
     },
-    tab: { downloaded: 'Downloaded', pending: 'Pending', results: 'Search results' },
+    tab: {
+        downloaded: 'Downloaded',
+        pending: 'Pending',
+        queue: 'Queue',
+        results: 'Search results',
+    },
     title: 'Download',
     tracks_one: '{{count}} track',
     tracks_other: '{{count}} tracks',
@@ -106,6 +128,7 @@ const pl = {
         chooseSource: 'Wybierz źródło',
         clear: 'Wyczyść listę',
         download: 'Pobierz',
+        identify: 'Wskaż album',
         open: 'Otwórz',
         play: 'Odtwórz',
         remove: 'Usuń z listy',
@@ -113,6 +136,7 @@ const pl = {
         save: 'Zapisz',
         search: 'Szukaj',
         settings: 'Adres gatewaya',
+        showJob: 'Pokaż w „W toku”',
     },
     delete: {
         changed: 'Biblioteka zmieniła się w międzyczasie. Spróbuj ponownie.',
@@ -143,6 +167,7 @@ const pl = {
     empty: {
         downloaded: 'Tu pojawią się ukończone pobrania.',
         pending: 'Nic się teraz nie pobiera.',
+        queue: 'Nic nie czeka na dodanie do biblioteki.',
         results: 'Wpisz artystę i tytuł, aby znaleźć muzykę do pobrania.',
     },
     error: {
@@ -157,6 +182,22 @@ const pl = {
     kind: { album: 'Albumy', track: 'Utwory' },
     navidromeOnly: 'Pobieranie działa tylko z serwerem Navidrome.',
     noResults: 'Nic nie znaleziono',
+    queueItem: {
+        done: 'Dodano. Za chwilę pojawi się w bibliotece.',
+        files_few: '{{count}} pliki',
+        files_many: '{{count}} plików',
+        files_one: '{{count}} plik',
+        files_other: '{{count}} pliku',
+        slow: 'Trwa to dłużej niż zwykle. Serwer nadal nad tym pracuje.',
+        what: 'Co to jest?',
+    },
+    queueState: {
+        importing: 'Dodawanie do biblioteki',
+        needs_manual: 'Nie rozpoznano, wskaż, co to jest',
+        queued: 'Czeka na swoją kolej',
+        receiving: 'Pliki jeszcze się kopiują',
+        waiting: 'Jeszcze nie rozpoznano, następna próba za {{minutes}} min ({{attempt}}/{{max}})',
+    },
     reason: {
         all_sources_failed: 'U żadnego z użytkowników nie udało się pobrać',
         import_failed: 'Organizer nie zdołał dodać do biblioteki',
@@ -202,7 +243,12 @@ const pl = {
         ready: 'Gotowe',
         searching: 'Szukanie źródeł',
     },
-    tab: { downloaded: 'Pobrane', pending: 'W toku', results: 'Wyniki wyszukiwania' },
+    tab: {
+        downloaded: 'Pobrane',
+        pending: 'W toku',
+        queue: 'Kolejka',
+        results: 'Wyniki wyszukiwania',
+    },
     title: 'Pobieranie',
     tracks_few: '{{count}} utwory',
     tracks_many: '{{count}} utworów',

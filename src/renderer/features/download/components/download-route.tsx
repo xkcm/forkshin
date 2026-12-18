@@ -10,6 +10,7 @@ import {
     useGatewayStatus,
     useJobActions,
     useJobs,
+    useQueue,
     useSearch,
 } from '../gateway';
 import {
@@ -38,8 +39,9 @@ import styles from './download-route.module.css';
 import { GatewayField } from './gateway-field';
 import { HitRow } from './hit-row';
 import { JobRow } from './job-row';
+import { QueueRow } from './queue-row';
 
-type DownloadTab = 'downloaded' | 'pending' | 'results';
+type DownloadTab = 'downloaded' | 'pending' | 'queue' | 'results';
 type View = { kind: Kind; query: string; tab: DownloadTab };
 
 const toGb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
@@ -60,6 +62,7 @@ const DownloadPage = () => {
     const status = useGatewayStatus(gateway);
     const search = useSearch(gateway, kind, query);
     const jobs = useJobs(gateway);
+    const queue = useQueue(gateway);
     const { choose, clear, download, importAs, remove } = useJobActions(gateway);
 
     const describeError = (error: Error) => {
@@ -212,7 +215,11 @@ const DownloadPage = () => {
                         </Group>
                     </form>
 
-                    <Tabs onChange={(value) => setTab(value as DownloadTab)} value={tab}>
+                    <Tabs
+                        onChange={(value) => setTab(value as DownloadTab)}
+                        // An older gateway has no queue, and then there is no such tab.
+                        value={tab === 'queue' && !queue.data ? 'results' : tab}
+                    >
                         <Tabs.List>
                             <Tabs.Tab value="results">{t('forkshin.tab.results')}</Tabs.Tab>
                             <Tabs.Tab
@@ -225,6 +232,18 @@ const DownloadPage = () => {
                             >
                                 {t('forkshin.tab.pending')}
                             </Tabs.Tab>
+                            {queue.data && (
+                                <Tabs.Tab
+                                    rightSection={
+                                        queue.data.length > 0 && (
+                                            <Badge my={-6}>{queue.data.length}</Badge>
+                                        )
+                                    }
+                                    value="queue"
+                                >
+                                    {t('forkshin.tab.queue')}
+                                </Tabs.Tab>
+                            )}
                             <Tabs.Tab value="downloaded">{t('forkshin.tab.downloaded')}</Tabs.Tab>
                         </Tabs.List>
                         <Tabs.Panel value="results">
@@ -258,6 +277,22 @@ const DownloadPage = () => {
                         </Tabs.Panel>
                         <Tabs.Panel value="pending">
                             {renderJobs(pendingJobs, t('forkshin.empty.pending'))}
+                        </Tabs.Panel>
+                        <Tabs.Panel value="queue">
+                            {queue.data?.length === 0 && (
+                                <Text variant="secondary">{t('forkshin.empty.queue')}</Text>
+                            )}
+                            <Stack gap="xs">
+                                {queue.data?.map((item) => (
+                                    <QueueRow
+                                        gateway={gateway}
+                                        item={item}
+                                        key={item.name}
+                                        onError={onError}
+                                        onShowJob={() => setTab('pending')}
+                                    />
+                                ))}
+                            </Stack>
                         </Tabs.Panel>
                         <Tabs.Panel value="downloaded">
                             {downloadedJobs.length > 0 && (

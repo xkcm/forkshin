@@ -40,6 +40,9 @@ let job = null;
 let polls = 0;
 let authorization = '';
 let deleted = null;
+let imported = null;
+const waiting = { attempt: 3, files: 9, jobId: null, maxAttempts: 3, name: 'B', retryInSeconds: 0, sizeBytes: 3e8, state: 'needs_manual' };
+const ofJob = { ...waiting, jobId: 'job', name: 'Radiohead - Smoke Album [1a2b3c4d]' };
 
 const server = http.createServer((req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
@@ -61,6 +64,16 @@ const server = http.createServer((req, res) => {
                 if (ids) return send({ songs: [{ album: 'Old Album', artist: 'Old Artist', id: `song-of-${ids[0]}`, sizeBytes: 3e7, title: 'Old Song' }] });
                 deleted = songIds;
                 send({ deleted: songIds.length });
+            });
+            return;
+        }
+        if (pathname.endsWith('/queue')) return send(imported ? [ofJob] : [waiting, ofJob]);
+        if (pathname.endsWith('/queue/import')) {
+            let body = '';
+            req.on('data', (chunk) => (body += chunk));
+            req.on('end', () => {
+                imported = body;
+                send({ directory: 'B' }, 202);
             });
             return;
         }
@@ -217,6 +230,26 @@ const run = async () => {
     await step('the list can be cleared', button('Clear list'));
     await js(`${button('Clear list')}.click()`);
     await step('the cleared list is empty', `document.querySelector('main').innerText.includes('Finished downloads will appear here')`);
+
+    await step('the Queue tab counts what waits', `${tab('Queue')}?.innerText.includes('2')`);
+    await js(`${tab('Queue')}.click()`);
+    await step('it lists music added by hand', `document.querySelector('main').innerText.includes('Not recognized, choose what it is')`);
+    await step('a folder of a download is settled in Pending', button('Show in Pending'));
+    await js(`${button('Choose album')}.click()`);
+    const found = option('Radiohead – Smoke Album');
+    const what = `document.querySelector('main input[aria-label="What is it?"]')`;
+    await step('the panel suggests the folder name', `${what}?.value === 'B'`);
+    await js(`${what}.focus(); ${what}.select()`);
+    await window.webContents.insertText('bambi');
+    await step('the new name is in the field', `${what}.value === 'bambi'`);
+    await js(`${what}.form.requestSubmit()`);
+    await step('the panel lists albums', found);
+    if (screenshot) await capture(screenshot.replace('.png', '-queue.png'));
+    await js(`${found}.click()`);
+    await step('a MusicBrainz album needs an edition', option('deluxe'));
+    await js(`${option('deluxe')}.click()`);
+    await step('the folder is imported', `document.body.innerText.includes('It will appear in the library in a moment') && !${button('Choose album')}`);
+    if (imported !== JSON.stringify({ directory: 'B', kind: 'album', mbid: 'r' })) throw new Error(`imported: ${imported}`);
 
     await js(`location.hash = '#/library/folders'`);
     const row = `[...document.querySelectorAll('main *')].find((e) => !e.children.length && e.textContent.trim() === 'Old Artist')`;
