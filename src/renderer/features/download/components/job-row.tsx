@@ -2,8 +2,9 @@ import { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Download, Failure, Gateway, isActive, Job } from '../gateway';
+import { Download, Gateway, isActive, Job } from '../gateway';
 import { ActionIcon, Button, Progress, Text } from '../host';
+import { describeProblem } from '../problem';
 import { providerName } from '../provider-name';
 import { AlbumRow, LibraryActions } from './album-row';
 import { EditionPanel } from './edition-panel';
@@ -23,10 +24,6 @@ const describe = (download: Download, isDownloading: boolean, t: TFunction) =>
     ]
         .filter(Boolean)
         .join(' · ');
-
-/** Which source failed and why; some providers have only themselves as the source. */
-const describeFailure = ({ message, provider, source }: Failure) =>
-    `${[providerName(provider), source !== provider && source].filter(Boolean).join(' · ')}: ${message}`;
 
 interface JobRowProps {
     canReview: boolean;
@@ -57,11 +54,9 @@ export const JobRow = ({
     const isChoosing = job.state === 'choosing';
     const isOpen = isToggled ?? (opensSources && isChoosing);
     const isReviewing = job.state === 'needs_review' && canReview;
-    const failures = job.failures?.length
-        ? job.failures.map(describeFailure)
-        : job.error
-          ? [job.error]
-          : [];
+    const failures = job.failures?.map((failure) => describeProblem(failure, t)) ?? [];
+    // An error without a code only repeats the reason in English.
+    if (!failures.length && job.error && (job.errorCode || !job.reason)) failures.push(job.error);
     const removeLabel = t(active ? 'forkshin.action.cancel' : 'forkshin.action.remove');
 
     return (

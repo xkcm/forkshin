@@ -37,7 +37,15 @@ export type Edition = {
     trackCount: number;
     year: null | number;
 };
-export type Failure = { folder: string; message: string; provider: string; source: string };
+export type Failure = {
+    /** Missing in gateways older than 1.13, like the stage. */
+    code?: string;
+    folder: string;
+    message: string;
+    provider: string;
+    source: string;
+    stage?: string;
+};
 export type Hit = {
     album: null | string;
     artist: string;
@@ -58,6 +66,8 @@ export type Job = {
     download?: Download | null;
     /** Why the last source failed, in the provider's words. Missing in gateways older than 1.12. */
     error?: null | string;
+    /** Null when `error` only explains the state. Missing in gateways older than 1.13. */
+    errorCode?: null | string;
     /** Every source that failed, oldest first. */
     failures?: Failure[];
     id: string;
@@ -131,6 +141,8 @@ export type Status = {
     disk: { freeBytes: null | number; minFreeBytes: number; ok: boolean };
     features: { chooseProvider?: boolean; delete?: boolean; review: boolean; tracks: boolean };
     providers?: string[];
+    /** How each provider did the last time. Missing in gateways older than 1.13. */
+    providerStatus?: Record<string, { code: null | string; message: null | string; ok: boolean }>;
 };
 
 const IDLE = ['choosing', 'failed', 'needs_review', 'not_found', 'ready'];

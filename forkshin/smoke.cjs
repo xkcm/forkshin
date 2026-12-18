@@ -56,7 +56,7 @@ const server = http.createServer((req, res) => {
     if (pathname.startsWith('/gateway/')) {
         authorization = req.headers.authorization ?? '';
         if (pathname.endsWith('/status')) {
-            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { chooseProvider: true, delete: true, review: true, tracks: true }, providers: ['slskd', 'othershop'] });
+            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { chooseProvider: true, delete: true, review: true, tracks: true }, providers: ['slskd', 'othershop'], providerStatus: { slskd: { code: 'session_expired', message: 'slskd: the session is invalid or has expired (401)', ok: false } } });
         }
         if (pathname.includes('/library/')) {
             let body = '';
@@ -113,7 +113,7 @@ const server = http.createServer((req, res) => {
             return res.writeHead(204).end();
         }
         if (job?.state === 'downloading' && ++polls > 4) {
-            Object.assign(job, { failures: [{ folder: 'f', message: 'Stream error: 404', provider: 'othershop', source: 'othershop' }], reason: 'not_imported', state: 'needs_review' });
+            Object.assign(job, { failures: [{ folder: 'f', code: 'not_available', message: 'othershop: the provider does not have it for download (Stream error: 404)', provider: 'othershop', source: 'othershop', stage: 'download' }], reason: 'not_imported', state: 'needs_review' });
         }
         return send(job ? [job] : []);
     }
@@ -232,7 +232,8 @@ const run = async () => {
     await step('it says where the files come from and how fast', `document.querySelector('main').innerText.includes('Soulseek · peer · MP3 · 5/12 files · 3.0 MB/s')`);
     if (screenshot) await capture(screenshot.replace('.png', '-progress.png'));
     await step('an uncertain album can be reviewed', button('Add to library as…'));
-    await step('it says why a source failed', `document.querySelector('main').innerText.includes('othershop: Stream error: 404')`);
+    await step('it says why a source failed', `document.querySelector('main').innerText.includes('othershop: does not have it for download (Stream error: 404)')`);
+    await step('a broken provider is announced', `document.querySelector('main').innerText.includes('Soulseek: the session has expired, sign in again on the server (401)')`);
     await js(`${button('Add to library as…')}.click()`);
     await step('the review lists editions', option('deluxe'));
     await js(`${option('deluxe')}.click()`);

@@ -36,6 +36,7 @@ import {
     toast,
     useSessionStorage,
 } from '../host';
+import { describeProblem } from '../problem';
 import styles from './download-route.module.css';
 import { GatewayField } from './gateway-field';
 import { HitRow } from './hit-row';
@@ -116,6 +117,10 @@ const DownloadPage = () => {
     const isDiskFull = disk?.ok === false;
     const jobByMbid = new Map(jobs.data?.map((job) => [job.mbid, job]));
     const connectionError = status.error ?? jobs.error;
+    // A broken provider shows before a download is started, not only when it fails.
+    const brokenProviders = Object.entries(status.data?.providerStatus ?? {}).filter(
+        ([name, { ok }]) => !ok && status.data?.providers?.includes(name),
+    );
     // Everything unfinished, including jobs that failed or wait for a decision.
     const pendingJobs = jobs.data?.filter((job) => job.state !== 'ready') ?? [];
     const downloadedJobs = jobs.data?.filter((job) => job.state === 'ready') ?? [];
@@ -191,6 +196,12 @@ const DownloadPage = () => {
                             <Text>{describeError(connectionError)}</Text>
                         </Group>
                     )}
+                    {brokenProviders.map(([provider, { code, message }]) => (
+                        <Group gap="sm" key={provider} role="alert" wrap="nowrap">
+                            <Icon color="error" icon="error" />
+                            <Text>{describeProblem({ code, message, provider }, t)}</Text>
+                        </Group>
+                    ))}
                     <form onSubmit={submitSearch}>
                         <Group wrap="nowrap">
                             {status.data?.features.tracks && (
