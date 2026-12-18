@@ -1,0 +1,11 @@
+.songs {
+    max-height: 40vh;
+    padding: 0;
+    margin: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.songs li {
+    padding: var(--theme-spacing-xs) 0;
+}

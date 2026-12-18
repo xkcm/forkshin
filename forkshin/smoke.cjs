@@ -39,6 +39,7 @@ const similar = {
 let job = null;
 let polls = 0;
 let authorization = '';
+let deleted = null;
 
 const server = http.createServer((req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
@@ -49,7 +50,19 @@ const server = http.createServer((req, res) => {
     if (pathname.startsWith('/gateway/')) {
         authorization = req.headers.authorization ?? '';
         if (pathname.endsWith('/status')) {
-            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { review: true, tracks: true } });
+            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { delete: true, review: true, tracks: true } });
+        }
+        if (pathname.includes('/library/')) {
+            let body = '';
+            req.on('data', (chunk) => (body += chunk));
+            req.on('end', () => {
+                if (!body) return send({});
+                const { ids, songIds } = JSON.parse(body);
+                if (ids) return send({ songs: [{ album: 'Old Album', artist: 'Old Artist', id: `song-of-${ids[0]}`, sizeBytes: 3e7, title: 'Old Song' }] });
+                deleted = songIds;
+                send({ deleted: songIds.length });
+            });
+            return;
         }
         if (pathname.endsWith('/search')) return send([album]);
         if (pathname.endsWith('/editions')) return send([edition]);
@@ -75,6 +88,7 @@ const server = http.createServer((req, res) => {
         const user = { adminRole: true, folder: [1], username: 'żółw' };
         return send({
             'subsonic-response': {
+                indexes: { ignoredArticles: '', index: [{ artist: deleted ? [] : [{ id: 'artist-1', name: 'Old Artist' }], name: 'O' }], lastModified: 0 },
                 openSubsonicExtensions: [], serverVersion: '0.65.0', status: 'ok',
                 type: 'navidrome', user, version: '1.16.1',
             },
@@ -169,9 +183,26 @@ const run = async () => {
     await step('the review lists editions', option('deluxe'));
     await js(`${option('deluxe')}.click()`);
     await step('a finished job can be played', button('Play'));
+    if (screenshot) await capture(screenshot);
+
+    await js(`location.hash = '#/library/folders'`);
+    const row = `[...document.querySelectorAll('main *')].find((e) => !e.children.length && e.textContent.trim() === 'Old Artist')`;
+    await step('the Folders view lists folders', row);
+    const menuItem = `[...document.querySelectorAll('[role=menuitem], [class*=context-menu] button, [class*=context-menu] [class*=item]')].find((e) => e.textContent.trim() === 'Delete from library')`;
+    await js(`(() => { const r = ${row}.getBoundingClientRect(); ${row}.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); })()`);
+    await step('its menu can delete from the library', menuItem);
+    await js(`${menuItem}.click()`);
+    const confirm = `[...document.querySelectorAll('[role=dialog] button')].find((b) => b.innerText.trim() === 'Delete')`;
+    await step('the dialog lists what will be deleted', `${confirm} && document.querySelector('[role=dialog]').innerText.includes('Old Song')`);
+    if (deleted) throw new Error('deleted before it was confirmed');
+    if (screenshot) await capture(screenshot.replace('.png', '-delete.png'));
+    await js(`${confirm}.click()`);
+    await step('it says that the songs are in the trash', `document.body.innerText.includes('Moved 1 track to the trash')`);
+    await step('the folder is gone from the list', `!document.querySelector('main').innerText.includes('Old Artist')`);
+    if (JSON.stringify(deleted) !== '["song-of-artist-1"]') throw new Error(`deleted: ${deleted}`);
+
     if (!authorization.startsWith('Subsonic u=%C5%BC')) throw new Error(`bad Authorization: ${authorization}`);
     console.log('ok - the login reaches the gateway');
-    if (screenshot) await capture(screenshot);
 };
 
 app.whenReady()

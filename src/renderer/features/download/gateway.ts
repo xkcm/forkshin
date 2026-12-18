@@ -2,7 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
 import { defaultGatewayUrl, useGatewayUrls } from './gateway-url';
-import { ServerType, useCurrentServerWithCredential } from './host';
+
+// Not from host.ts: the context menus load this file too.
+import { useCurrentServerWithCredential } from '/@/renderer/store';
+import { ServerType } from '/@/shared/types/domain-types';
 
 export type DownloadRequest = {
     kind: Kind;
@@ -71,7 +74,7 @@ export type Source = {
 };
 export type Status = {
     disk: { freeBytes: null | number; minFreeBytes: number; ok: boolean };
-    features: { review: boolean; tracks: boolean };
+    features: { delete?: boolean; review: boolean; tracks: boolean };
 };
 
 const IDLE = ['choosing', 'failed', 'needs_review', 'not_found', 'ready'];

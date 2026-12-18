@@ -16,7 +16,7 @@ builds, the hooks below, and a click-through of the Download page in the real ap
 
 - Own code lives in `src/renderer/features/download` and `forkshin/`. Upstream has neither.
 - The module imports Feishin's internals only through `features/download/host.ts` (plus `i18n`, and
-  `gateway-field.tsx` and `gateway-url.ts`, which Feishin's own forms load).
+  `gateway.ts`, `gateway-url.ts`, `gateway-field.tsx` and `delete-action.tsx`, which Feishin's own forms and menus load).
   When upstream moves something, fix it there.
 - These are the only changes in upstream files. Keep them this small:
 
@@ -26,6 +26,7 @@ builds, the hooks below, and a click-through of the Download page in the real ap
 | `src/renderer/features/sidebar/components/sidebar-icon.tsx` | icon of the item |
 | `src/renderer/features/settings/components/general/sidebar-reorder.tsx` | item can be hidden and moved |
 | `src/renderer/features/servers/components/{add,edit}-server-form.tsx` | `<GatewayField>` with the gateway address |
+| `src/renderer/features/context-menu/menus/{folder,song}-context-menu.tsx` | `<DeleteFromLibraryAction>`, visible only in the Folders view |
 | `src/main/env.ts` | auto-updates always off |
 
 - Never change the version or migrations in `settings.store.ts`: upstream's next migration would
