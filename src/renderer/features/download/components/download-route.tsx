@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 import {
     GatewayError,
-    isActive,
+    Kind,
     useGateway,
     useGatewayStatus,
     useJobActions,
     useJobs,
-    useReleaseSearch,
+    useSearch,
 } from '../gateway';
 import {
     ActionIcon,
@@ -22,6 +22,7 @@ import {
     PageErrorBoundary,
     PageHeader,
     ScrollArea,
+    SegmentedControl,
     Spinner,
     Stack,
     Text,
@@ -29,8 +30,8 @@ import {
     TextTitle,
     toast,
 } from '../host';
-import { AlbumRow, LibraryActions } from './album-row';
 import styles from './download-route.module.css';
+import { HitRow } from './hit-row';
 import { JobRow } from './job-row';
 
 const toGb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
@@ -41,13 +42,14 @@ const DownloadPage = () => {
     const queryClient = useQueryClient();
     const [input, setInput] = useState('');
     const [query, setQuery] = useState('');
+    const [kind, setKind] = useState<Kind>('album');
     const [isEditingUrl, setIsEditingUrl] = useState(false);
     const [urlInput, setUrlInput] = useState('');
 
     const status = useGatewayStatus(gateway);
-    const search = useReleaseSearch(gateway, query);
+    const search = useSearch(gateway, kind, query);
     const jobs = useJobs(gateway);
-    const { download, remove } = useJobActions(gateway);
+    const { choose, download, importAs, remove } = useJobActions(gateway);
 
     const describeError = (error: Error) => {
         const code = error instanceof GatewayError ? error.status : -1;
@@ -63,6 +65,7 @@ const DownloadPage = () => {
     useEffect(() => {
         if (lastReadyCount.current !== undefined && (readyCount ?? 0) > lastReadyCount.current) {
             queryClient.invalidateQueries({ queryKey: [gateway.serverId, 'albums'] });
+            queryClient.invalidateQueries({ queryKey: [gateway.serverId, 'songs'] });
         }
         lastReadyCount.current = readyCount;
     }, [gateway.serverId, queryClient, readyCount]);
@@ -142,6 +145,16 @@ const DownloadPage = () => {
                     )}
                     <form onSubmit={submitSearch}>
                         <Group wrap="nowrap">
+                            {status.data?.features.tracks && (
+                                <SegmentedControl
+                                    data={[
+                                        { label: t('forkshin.kind.album'), value: 'album' },
+                                        { label: t('forkshin.kind.track'), value: 'track' },
+                                    ]}
+                                    onChange={(value) => setKind(value as Kind)}
+                                    value={kind}
+                                />
+                            )}
                             <TextInput
                                 aria-label={t('forkshin.searchPlaceholder')}
                                 autoFocus
@@ -166,11 +179,18 @@ const DownloadPage = () => {
                             <TextTitle order={3}>{t('forkshin.queue')}</TextTitle>
                             {jobs.data?.map((job) => (
                                 <JobRow
+                                    canReview={Boolean(status.data?.features.review)}
+                                    gateway={gateway}
                                     job={job}
                                     key={job.id}
+                                    onChooseSource={(sourceId) =>
+                                        choose.mutate({ jobId: job.id, sourceId }, { onError })
+                                    }
+                                    onImport={(releaseMbid) =>
+                                        importAs.mutate({ jobId: job.id, releaseMbid }, { onError })
+                                    }
                                     onRemove={() => remove.mutate(job.id, { onError })}
-                                    onRetry={() => download.mutate(job.mbid, { onError })}
-                                    serverId={gateway.serverId}
+                                    onRetry={() => download.mutate(job, { onError })}
                                 />
                             ))}
                         </Stack>
@@ -181,55 +201,19 @@ const DownloadPage = () => {
                     {search.data?.length === 0 && <Text>{t('forkshin.noResults')}</Text>}
                     {Boolean(search.data?.length) && (
                         <Stack gap="xs">
-                            {search.data?.map((release) => {
-                                const job = jobByMbid.get(release.mbid);
-                                const albumId = job?.navidromeAlbumId ?? release.navidromeAlbumId;
-                                return (
-                                    <AlbumRow
-                                        actions={
-                                            albumId ? (
-                                                <LibraryActions
-                                                    albumId={albumId}
-                                                    serverId={gateway.serverId}
-                                                />
-                                            ) : (
-                                                <Button
-                                                    disabled={isDiskFull}
-                                                    leftSection={<Icon icon="download" />}
-                                                    loading={
-                                                        (job && isActive(job)) ||
-                                                        (download.isPending &&
-                                                            download.variables === release.mbid)
-                                                    }
-                                                    onClick={() =>
-                                                        download.mutate(release.mbid, { onError })
-                                                    }
-                                                >
-                                                    {t('forkshin.action.download')}
-                                                </Button>
-                                            )
-                                        }
-                                        artist={release.artist}
-                                        coverUrl={release.coverUrl}
-                                        key={release.mbid}
-                                        title={release.title}
-                                    >
-                                        <Text size="sm" variant="secondary">
-                                            {[
-                                                release.year,
-                                                release.type,
-                                                release.trackCount &&
-                                                    t('forkshin.tracks', {
-                                                        count: release.trackCount,
-                                                    }),
-                                                albumId && t('forkshin.inLibrary'),
-                                            ]
-                                                .filter(Boolean)
-                                                .join(' · ')}
-                                        </Text>
-                                    </AlbumRow>
-                                );
-                            })}
+                            {search.data?.map((hit) => (
+                                <HitRow
+                                    gateway={gateway}
+                                    hit={hit}
+                                    isDisabled={isDiskFull}
+                                    isPending={
+                                        download.isPending && download.variables.mbid === hit.mbid
+                                    }
+                                    job={jobByMbid.get(hit.mbid)}
+                                    key={hit.mbid}
+                                    onDownload={(request) => download.mutate(request, { onError })}
+                                />
+                            ))}
                         </Stack>
                     )}
                 </Stack>

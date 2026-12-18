@@ -3,7 +3,9 @@ import i18n from '/@/i18n/i18n';
 // Kept out of src/i18n/locales, which upstream changes several times a week.
 const en = {
     action: {
+        addToLibrary: 'Add to library as…',
         cancel: 'Cancel',
+        chooseSource: 'Choose source',
         download: 'Download',
         open: 'Open',
         play: 'Play',
@@ -15,6 +17,12 @@ const en = {
     },
     diskFree: '{{size}} GB free on the server',
     diskLow: 'Not enough space on the server: {{size}} GB free, {{min}} GB required',
+    edition: {
+        discs_one: '{{count}} disc',
+        discs_other: '{{count}} discs',
+        manual: 'Let me choose the source myself',
+        title: 'Which edition?',
+    },
     error: {
         generic: 'music-gateway returned an error: {{message}}',
         unauthorized: 'Navidrome rejected your login. Sign in to the server again.',
@@ -22,21 +30,31 @@ const en = {
     },
     gatewayUrl: 'music-gateway address',
     inLibrary: 'In library',
+    kind: { album: 'Albums', track: 'Tracks' },
     navidromeOnly: 'Downloading works only with a Navidrome server.',
-    noResults: 'No albums found',
+    noResults: 'Nothing found',
     queue: 'Downloads',
     reason: {
         all_sources_failed: 'Every user who has it failed or never answered',
+        import_failed: 'The organizer could not add it to the library',
         insufficient_storage: 'Not enough space on the server',
+        mp3_only: 'Nobody has it in FLAC, but there is an MP3 version',
         multi_disc: 'Found only split into disc folders, which cannot be imported automatically',
         no_match: 'Found, but not as a complete FLAC album',
         no_results: 'Nobody is sharing this album right now',
-        not_imported: 'Downloaded, but the organizer was not sure what it is. Match it by hand.',
+        not_imported: 'Downloaded, but the organizer was not sure what it is',
         partial_download: 'Some tracks are missing. The rest is waiting on the server.',
+        source_failed: 'That download failed, choose another source',
         upstream: 'A service on the server did not respond',
     },
-    searchPlaceholder: 'Artist or album',
+    searchPlaceholder: 'Artist and title',
+    source: {
+        free: 'free slot',
+        incomplete: 'incomplete or different tracks',
+        queue: 'queue: {{count}}',
+    },
     state: {
+        choosing: 'Your choice',
         downloading: 'Downloading',
         failed: 'Failed',
         needs_review: 'Needs review',
@@ -53,7 +71,9 @@ const en = {
 
 const pl = {
     action: {
+        addToLibrary: 'Dodaj do biblioteki jako…',
         cancel: 'Anuluj',
+        chooseSource: 'Wybierz źródło',
         download: 'Pobierz',
         open: 'Otwórz',
         play: 'Odtwórz',
@@ -65,6 +85,14 @@ const pl = {
     },
     diskFree: 'Na serwerze wolne {{size}} GB',
     diskLow: 'Za mało miejsca na serwerze: wolne {{size}} GB, potrzeba {{min}} GB',
+    edition: {
+        discs_few: '{{count}} płyty',
+        discs_many: '{{count}} płyt',
+        discs_one: '{{count}} płyta',
+        discs_other: '{{count}} płyty',
+        manual: 'Chcę sam wybrać źródło',
+        title: 'Które wydanie?',
+    },
     error: {
         generic: 'music-gateway zwrócił błąd: {{message}}',
         unauthorized: 'Navidrome odrzucił dane logowania. Zaloguj się do serwera ponownie.',
@@ -72,22 +100,32 @@ const pl = {
     },
     gatewayUrl: 'Adres music-gateway',
     inLibrary: 'W bibliotece',
+    kind: { album: 'Albumy', track: 'Utwory' },
     navidromeOnly: 'Pobieranie działa tylko z serwerem Navidrome.',
-    noResults: 'Nie znaleziono albumów',
+    noResults: 'Nic nie znaleziono',
     queue: 'Pobierane',
     reason: {
         all_sources_failed: 'U żadnego z użytkowników nie udało się pobrać',
+        import_failed: 'Organizer nie zdołał dodać do biblioteki',
         insufficient_storage: 'Za mało miejsca na serwerze',
+        mp3_only: 'Nikt nie ma FLAC, ale jest wersja MP3',
         multi_disc:
             'Jest tylko w folderach podzielonych na płyty, a tych nie da się dodać automatycznie',
         no_match: 'Jest, ale nie jako kompletny album FLAC',
         no_results: 'Nikt teraz nie udostępnia tego albumu',
-        not_imported: 'Pobrany, ale bez pewnego dopasowania. Dopasuj go ręcznie na serwerze.',
+        not_imported: 'Pobrany, ale organizer nie był pewien, co to jest',
         partial_download: 'Brakuje części utworów. Reszta czeka na serwerze.',
+        source_failed: 'Nie udało się pobrać z tego źródła, wybierz inne',
         upstream: 'Usługa na serwerze nie odpowiedziała',
     },
-    searchPlaceholder: 'Artysta lub album',
+    searchPlaceholder: 'Artysta i tytuł',
+    source: {
+        free: 'wolne miejsce',
+        incomplete: 'niekompletne lub inne utwory',
+        queue: 'kolejka: {{count}}',
+    },
     state: {
+        choosing: 'Twój wybór',
         downloading: 'Pobieranie',
         failed: 'Błąd',
         needs_review: 'Do sprawdzenia',

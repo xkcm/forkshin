@@ -9,17 +9,18 @@ interface AlbumRowProps {
     actions: ReactNode;
     artist: string;
     children: ReactNode;
-    coverUrl: string;
+    coverUrl: null | string;
+    panel?: ReactNode;
     title: string;
 }
 
-export const AlbumRow = ({ actions, artist, children, coverUrl, title }: AlbumRowProps) => {
+export const AlbumRow = ({ actions, artist, children, coverUrl, panel, title }: AlbumRowProps) => {
     const [hasCover, setHasCover] = useState(true);
 
     return (
         <div className={styles.row}>
             <div className={styles.cover}>
-                {hasCover ? (
+                {coverUrl && hasCover ? (
                     <img alt="" loading="lazy" onError={() => setHasCover(false)} src={coverUrl} />
                 ) : (
                     <Icon color="muted" icon="album" size="xl" />
@@ -37,32 +38,49 @@ export const AlbumRow = ({ actions, artist, children, coverUrl, title }: AlbumRo
             <Group gap="xs" wrap="nowrap">
                 {actions}
             </Group>
+            {panel}
         </div>
     );
 };
 
-export const LibraryActions = ({ albumId, serverId }: { albumId: string; serverId: string }) => {
+interface LibraryActionsProps {
+    item: { navidromeAlbumId: null | string; navidromeSongId: null | string };
+    serverId: string;
+}
+
+export const LibraryActions = ({ item, serverId }: LibraryActionsProps) => {
     const { t } = useTranslation();
     const player = usePlayer();
+    const { navidromeAlbumId: albumId, navidromeSongId: songId } = item;
+    const id = songId ?? albumId;
 
     return (
         <>
-            <Button
-                component={Link}
-                to={generatePath(AppRoute.LIBRARY_ALBUMS_DETAIL, { albumId })}
-                variant="subtle"
-            >
-                {t('forkshin.action.open')}
-            </Button>
-            <Button
-                leftSection={<Icon icon="mediaPlay" />}
-                onClick={() =>
-                    player.addToQueueByFetch(serverId, [albumId], LibraryItem.ALBUM, Play.NOW)
-                }
-                variant="filled"
-            >
-                {t('forkshin.action.play')}
-            </Button>
+            {albumId && (
+                <Button
+                    component={Link}
+                    to={generatePath(AppRoute.LIBRARY_ALBUMS_DETAIL, { albumId })}
+                    variant="subtle"
+                >
+                    {t('forkshin.action.open')}
+                </Button>
+            )}
+            {id && (
+                <Button
+                    leftSection={<Icon icon="mediaPlay" />}
+                    onClick={() =>
+                        player.addToQueueByFetch(
+                            serverId,
+                            [id],
+                            songId ? LibraryItem.SONG : LibraryItem.ALBUM,
+                            Play.NOW,
+                        )
+                    }
+                    variant="filled"
+                >
+                    {t('forkshin.action.play')}
+                </Button>
+            )}
         </>
     );
 };

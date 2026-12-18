@@ -12,6 +12,7 @@
 
 .row {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--theme-spacing-md);
     align-items: center;
     padding: var(--theme-spacing-xs);
@@ -43,4 +44,27 @@
 .meta {
     flex: 1;
     min-width: 0;
+}
+
+.panel {
+    display: flex;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: var(--theme-spacing-xs);
+    padding-left: calc(4rem + var(--theme-spacing-md));
+}
+
+.option {
+    padding: var(--theme-spacing-xs) var(--theme-spacing-sm);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: var(--theme-colors-surface);
+    border: 1px solid transparent;
+    border-radius: var(--theme-radius-md);
+}
+
+.option:hover,
+.option:focus-visible {
+    border-color: var(--theme-colors-primary);
 }

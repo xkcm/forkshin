@@ -23,7 +23,14 @@ app.userAgentFallback = app.userAgentFallback.replace(/\S*(Electron|feishin)\/\S
 
 const album = {
     artist: 'Radiohead', coverUrl: 'data:,', mbid: MBID, navidromeAlbumId: null,
-    title: 'Smoke Album', trackCount: 10, type: 'Album', year: 2000,
+    album: null, kind: 'album', navidromeSongId: null, title: 'Smoke Album', trackCount: 10, type: 'Album', year: 2000,
+};
+const edition = {
+    disambiguation: 'deluxe', discCount: 1, format: 'CD', releaseMbid: 'r', title: 'Smoke Album', trackCount: 12, year: 2001,
+};
+const source = {
+    bitDepth: null, bitRate: 320, complete: true, folder: 'Music\\Smoke', format: 'mp3', hasFreeUploadSlot: true,
+    id: 's', queueLength: 0, sampleRate: 44100, sizeBytes: 1e8, trackCount: 12, username: 'peer',
 };
 let job = null;
 let polls = 0;
@@ -38,14 +45,26 @@ const server = http.createServer((req, res) => {
     if (pathname.startsWith('/gateway/')) {
         authorization = req.headers.authorization ?? '';
         if (pathname.endsWith('/status')) {
-            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true } });
+            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { review: true, tracks: true } });
         }
         if (pathname.endsWith('/search')) return send([album]);
+        if (pathname.endsWith('/editions')) return send([edition]);
+        if (pathname.endsWith('/sources')) return send([source]);
         if (pathname.endsWith('/download')) {
-            job = { ...album, id: 'job', progress: 0.4, reason: null, state: 'downloading' };
+            job = { ...album, id: 'job', progress: 0, reason: 'mp3_only', releaseMbid: 'r', state: 'choosing' };
             return send({ jobId: 'job' }, 202);
         }
-        if (job && ++polls > 2) Object.assign(job, { navidromeAlbumId: 'album-1', state: 'ready' });
+        if (pathname.endsWith('/source')) {
+            Object.assign(job, { progress: 0.4, reason: null, state: 'downloading' });
+            return send(job, 202);
+        }
+        if (pathname.endsWith('/import')) {
+            Object.assign(job, { navidromeAlbumId: 'album-1', reason: null, state: 'ready' });
+            return send(job, 202);
+        }
+        if (job?.state === 'downloading' && ++polls > 2) {
+            Object.assign(job, { reason: 'not_imported', state: 'needs_review' });
+        }
         return send(job ? [job] : []);
     }
     if (pathname.startsWith('/rest/')) {
@@ -87,6 +106,12 @@ const run = async () => {
     };
     const button = (text) => `[...document.querySelectorAll('main button')].find((b) => b.innerText.trim() === '${text}')`;
 
+    const option = (text) => `[...document.querySelectorAll('main button')].find((b) => b.innerText.includes('${text}'))`;
+    const capture = async (file) => {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        fs.writeFileSync(file, (await window.webContents.capturePage()).toPNG());
+    };
+
     await window.loadURL(origin);
     const user = {
         credential: 'u=żółw&s=salt&t=token', id: 'smoke', name: 'smoke', ndCredential: 'token',
@@ -108,15 +133,25 @@ const run = async () => {
     await step('search can be submitted', `${button('Search')} && !${button('Search')}.disabled`);
     await js(`${button('Search')}.click()`);
     await step('search shows albums', `document.querySelector('main').innerText.includes('Smoke Album') && ${button('Download')}`);
+    await step('tracks can be searched too', `document.querySelector('main').innerText.includes('Tracks')`);
     await js(`${button('Download')}.click()`);
+    await step('editions are listed', option('deluxe'));
+    if (screenshot) await capture(screenshot.replace('.png', '-edition.png'));
+    await js(`${option('deluxe')}.click()`);
+    await step('MP3 needs a decision', `${button('Choose source')} && document.querySelector('main').innerText.includes('Nobody has it in FLAC')`);
+    await js(`${button('Choose source')}.click()`);
+    await step('sources are listed', option('MP3 320 kbps'));
+    if (screenshot) await capture(screenshot.replace('.png', '-source.png'));
+    await js(`${option('MP3 320 kbps')}.click()`);
     await step('the job shows progress', `document.querySelector('main').innerText.includes('Downloading 40%')`);
+    await step('an uncertain album can be reviewed', button('Add to library as…'));
+    await js(`${button('Add to library as…')}.click()`);
+    await step('the review lists editions', option('deluxe'));
+    await js(`${option('deluxe')}.click()`);
     await step('a finished job can be played', button('Play'));
     if (!authorization.startsWith('Subsonic u=%C5%BC')) throw new Error(`bad Authorization: ${authorization}`);
     console.log('ok - the login reaches the gateway');
-    if (screenshot) {
-        await new Promise((resolve) => setTimeout(resolve, 800));
-        fs.writeFileSync(screenshot, (await window.webContents.capturePage()).toPNG());
-    }
+    if (screenshot) await capture(screenshot);
 };
 
 app.whenReady()
