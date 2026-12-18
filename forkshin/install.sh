@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Installs or updates the packaged AppImage for this user (Linux, no root). Run package.sh first.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+name=Forkshin-linux-x86_64.AppImage
+source=dist/forkshin/$name
+app=$HOME/Applications/forkshin
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+
+[ -f "$source" ] || { echo "No $source. Run forkshin/package.sh first."; exit 1; }
+mkdir -p "$app" "$HOME/.local/bin" "$data/applications" "$data/icons/hicolor/512x512/apps"
+# Rename over the old file, so a running app keeps the one it has open.
+install -m 755 "$source" "$app/$name.new"
+mv -f "$app/$name.new" "$app/$name"
+ln -sfn "$app/$name" "$HOME/.local/bin/forkshin"
+install -m 644 assets/icons/512x512.png "$data/icons/hicolor/512x512/apps/forkshin.png"
+cat > "$data/applications/forkshin.desktop" <<EOF
+[Desktop Entry]
+Name=Forkshin
+Comment=Feishin with album downloads
+Exec="$app/$name" %U
+Icon=forkshin
+Terminal=false
+Type=Application
+StartupWMClass=Forkshin
+Categories=AudioVideo;Audio;Player;
+EOF
+update-desktop-database "$data/applications" 2>/dev/null || true
+echo "Installed: $app/$name"
