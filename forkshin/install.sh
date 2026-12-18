@@ -14,11 +14,13 @@ install -m 755 "$source" "$app/$name.new"
 mv -f "$app/$name.new" "$app/$name"
 ln -sfn "$app/$name" "$HOME/.local/bin/forkshin"
 install -m 644 assets/icons/512x512.png "$data/icons/hicolor/512x512/apps/forkshin.png"
+# Over HTTP/2 the preloaded audio sometimes holds up every other request for 15 seconds,
+# because they share one connection.
 cat > "$data/applications/forkshin.desktop" <<EOF
 [Desktop Entry]
 Name=Feishin
 Comment=Feishin with album downloads
-Exec="$app/$name" %U
+Exec="$app/$name" --disable-http2 %U
 Icon=forkshin
 Terminal=false
 Type=Application
