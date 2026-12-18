@@ -23,6 +23,12 @@ lint() {
         src/renderer/features/settings/components/general/sidebar-reorder.tsx &&
         pnpm exec stylelint 'src/renderer/features/download/**/*.css'
 }
+desktop() {
+    pnpm run build:electron || return 1
+    # With the switch forced on, the bundler drops the updater. If its code is back, the app
+    # could replace itself with the original Feishin.
+    ! grep -rlF --include='*.js' -e checkForUpdatesAndNotify out/main || { echo 'auto-updater code is in the build'; return 1; }
+}
 smoke() {
     pnpm run build:web || return 1
     local run=()
@@ -31,9 +37,8 @@ smoke() {
 }
 
 declare -A pids
-for name in hooks lint smoke; do $name >"$logs/$name" 2>&1 & pids[$name]=$!; done
+for name in hooks lint desktop smoke; do $name >"$logs/$name" 2>&1 & pids[$name]=$!; done
 for part in node web; do pnpm run "typecheck:$part" >"$logs/types-$part" 2>&1 & pids[types-$part]=$!; done
-pnpm run build:electron >"$logs/build-electron" 2>&1 & pids[build-electron]=$!
 
 status=0
 for name in "${!pids[@]}"; do

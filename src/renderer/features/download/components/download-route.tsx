@@ -218,7 +218,10 @@ const DownloadPage = () => {
                                             {[
                                                 release.year,
                                                 release.type,
-                                                t('forkshin.tracks', { count: release.trackCount }),
+                                                release.trackCount &&
+                                                    t('forkshin.tracks', {
+                                                        count: release.trackCount,
+                                                    }),
                                                 albumId && t('forkshin.inLibrary'),
                                             ]
                                                 .filter(Boolean)

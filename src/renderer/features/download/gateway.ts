@@ -21,7 +21,7 @@ export type Release = {
     mbid: string;
     navidromeAlbumId: null | string;
     title: string;
-    trackCount: number;
+    trackCount: null | number;
     type: null | string;
     year: null | number;
 };
