@@ -10,17 +10,37 @@
     white-space: nowrap;
 }
 
-.row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--theme-spacing-md);
-    align-items: center;
-    padding: var(--theme-spacing-xs);
+.search {
+    margin-bottom: var(--theme-spacing-md);
+}
+
+.alert {
+    padding: var(--theme-spacing-md);
+    background: var(--theme-colors-surface);
+    border: 1px solid var(--theme-colors-border);
     border-radius: var(--theme-radius-md);
 }
 
-.row:hover {
-    background: var(--theme-colors-surface);
+.empty {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-md);
+    align-items: center;
+    padding: var(--theme-spacing-4xl) var(--theme-spacing-md);
+    text-align: center;
+}
+
+/* No background on hover: covers, buttons and options have the same one and would disappear. */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-lg);
+    align-items: center;
+    padding: var(--theme-spacing-md) 0;
+}
+
+.row + .row {
+    border-top: 1px solid var(--theme-colors-border);
 }
 
 .cover {
@@ -42,33 +62,58 @@
 }
 
 .meta {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: 2px;
     min-width: 0;
+}
+
+.notice {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: flex-start;
+}
+
+.notice svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.notice-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .panel {
     display: flex;
     flex-basis: 100%;
     flex-direction: column;
-    gap: var(--theme-spacing-xs);
-    padding-left: calc(4rem + var(--theme-spacing-md));
+    gap: var(--theme-spacing-sm);
+    padding-bottom: var(--theme-spacing-sm);
+    padding-left: calc(4rem + var(--theme-spacing-lg));
+}
+
+/* The heading of a group is closer to its group than to what is above. */
+.heading:not(:first-child) {
+    margin-top: var(--theme-spacing-sm);
 }
 
 .option {
-    padding: var(--theme-spacing-xs) var(--theme-spacing-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--theme-spacing-sm) var(--theme-spacing-md);
     color: inherit;
     text-align: left;
     cursor: pointer;
     background: var(--theme-colors-surface);
-    border: 1px solid transparent;
+    border: 1px solid var(--theme-colors-border);
     border-radius: var(--theme-radius-md);
+    transition: border-color 0.2s ease-in-out;
 }
 
 .option:hover,
 .option:focus-visible {
     border-color: var(--theme-colors-primary);
-}
-
-.search {
-    margin-bottom: var(--theme-spacing-md);
 }

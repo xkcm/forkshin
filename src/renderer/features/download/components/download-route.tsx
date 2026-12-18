@@ -21,7 +21,6 @@ import {
     Button,
     Center,
     Group,
-    Icon,
     LibraryHeaderBar,
     PageErrorBoundary,
     PageHeader,
@@ -41,6 +40,7 @@ import styles from './download-route.module.css';
 import { GatewayField } from './gateway-field';
 import { HitRow } from './hit-row';
 import { JobRow } from './job-row';
+import { Empty, Notice } from './notice';
 import { QueueRow } from './queue-row';
 
 type DownloadTab = 'downloaded' | 'pending' | 'queue' | 'results';
@@ -127,9 +127,9 @@ const DownloadPage = () => {
 
     const renderJobs = (list: Job[], emptyText: string) => {
         if (jobs.isLoading) return <Spinner container />;
-        if (jobs.data && !list.length) return <Text variant="secondary">{emptyText}</Text>;
+        if (jobs.data && !list.length) return <Empty icon="download">{emptyText}</Empty>;
         return (
-            <Stack gap="xs">
+            <Stack gap={0}>
                 {list.map((job) => (
                     <JobRow
                         canReview={Boolean(status.data?.features.review)}
@@ -159,7 +159,7 @@ const DownloadPage = () => {
                 </LibraryHeaderBar>
                 <Group gap="sm" wrap="nowrap">
                     {disk && disk.freeBytes !== null && (
-                        <Text className={styles.disk} size="sm" variant="secondary">
+                        <Text className={styles.disk} isMuted={!isDiskFull} size="sm">
                             {t(isDiskFull ? 'forkshin.diskLow' : 'forkshin.diskFree', {
                                 min: toGb(disk.minFreeBytes),
                                 size: toGb(disk.freeBytes),
@@ -176,7 +176,7 @@ const DownloadPage = () => {
                 </Group>
             </PageHeader>
             <ScrollArea className={styles.content}>
-                <Stack gap="xl" p="md">
+                <Stack gap="md" p="md">
                     {isEditingUrl && (
                         <form onSubmit={submitUrl}>
                             <Group align="flex-end" wrap="nowrap">
@@ -191,16 +191,16 @@ const DownloadPage = () => {
                         </form>
                     )}
                     {connectionError && (
-                        <Group gap="sm" role="alert" wrap="nowrap">
-                            <Icon color="error" icon="error" />
-                            <Text>{describeError(connectionError)}</Text>
-                        </Group>
+                        <div className={styles.alert} role="alert">
+                            <Notice isError>{describeError(connectionError)}</Notice>
+                        </div>
                     )}
                     {brokenProviders.map(([provider, { code, message }]) => (
-                        <Group gap="sm" key={provider} role="alert" wrap="nowrap">
-                            <Icon color="error" icon="error" />
-                            <Text>{describeProblem({ code, message, provider }, t)}</Text>
-                        </Group>
+                        <div className={styles.alert} key={provider} role="alert">
+                            <Notice isError>
+                                {describeProblem({ code, message, provider }, t)}
+                            </Notice>
+                        </div>
                     ))}
                     <Tabs
                         onChange={(value) => setTab(value as DownloadTab)}
@@ -269,15 +269,17 @@ const DownloadPage = () => {
                                     </Button>
                                 </Group>
                             </form>
-                            {!query && (
-                                <Text variant="secondary">{t('forkshin.empty.results')}</Text>
-                            )}
+                            {!query && <Empty icon="search">{t('forkshin.empty.results')}</Empty>}
                             {search.isLoading && <Spinner container />}
                             {search.error && (
-                                <Text role="alert">{describeError(search.error)}</Text>
+                                <div className={styles.alert} role="alert">
+                                    <Notice isError>{describeError(search.error)}</Notice>
+                                </div>
                             )}
-                            {search.data?.length === 0 && <Text>{t('forkshin.noResults')}</Text>}
-                            <Stack gap="xs">
+                            {search.data?.length === 0 && (
+                                <Empty icon="search">{t('forkshin.noResults')}</Empty>
+                            )}
+                            <Stack gap={0}>
                                 {search.data?.map((hit) => (
                                     <HitRow
                                         gateway={gateway}
@@ -305,9 +307,9 @@ const DownloadPage = () => {
                         </Tabs.Panel>
                         <Tabs.Panel value="queue">
                             {queue.data?.length === 0 && (
-                                <Text variant="secondary">{t('forkshin.empty.queue')}</Text>
+                                <Empty icon="download">{t('forkshin.empty.queue')}</Empty>
                             )}
-                            <Stack gap="xs">
+                            <Stack gap={0}>
                                 {queue.data?.map((item) => (
                                     <QueueRow
                                         gateway={gateway}

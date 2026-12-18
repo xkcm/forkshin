@@ -6,6 +6,7 @@ import { Gateway, Source, useSources } from '../gateway';
 import { Group, SegmentedControl, Spinner, Text } from '../host';
 import { providerName, sourceName } from '../provider-name';
 import styles from './download-route.module.css';
+import { Notice } from './notice';
 
 const quality = (source: Source) => {
     const format = source.format.toUpperCase();
@@ -89,7 +90,7 @@ export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
                     onClick={() => onChoose(source.id)}
                     type="button"
                 >
-                    <Text size="sm">
+                    <Text fw={500} size="sm">
                         {[
                             quality(source),
                             t('forkshin.tracks', { count: source.trackCount }),
@@ -101,11 +102,9 @@ export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
                             .join(' · ')}
                     </Text>
                     {differences(source, t).length > 0 && (
-                        <Text fw={500} size="sm">
-                            {differences(source, t).join(' · ')}
-                        </Text>
+                        <Notice>{differences(source, t).join(' · ')}</Notice>
                     )}
-                    <Text size="sm" variant="secondary">
+                    <Text isMuted size="sm">
                         {sourceName(source.provider ?? 'slskd', source.username)}:{' '}
                         {source.folder.split(/[\\/]/).slice(-2).join(' / ')}
                     </Text>

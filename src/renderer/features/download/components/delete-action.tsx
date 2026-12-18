@@ -73,13 +73,13 @@ const DeleteDialog = ({ gateway, ids }: { gateway: Gateway; ids: string[] }) => 
                             <Text size="sm">
                                 {song.artist} - {song.title}
                             </Text>
-                            <Text size="sm" variant="secondary">
+                            <Text isMuted size="sm">
                                 {song.album}
                             </Text>
                         </li>
                     ))}
                 </ul>
-                <Text size="sm" variant="secondary">
+                <Text isMuted size="sm">
                     {t('forkshin.delete.trash')}
                 </Text>
             </Stack>

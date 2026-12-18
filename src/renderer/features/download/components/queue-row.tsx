@@ -54,6 +54,7 @@ export const QueueRow = ({ gateway, item, onError, onShowJob }: QueueRowProps) =
                 `${Math.round(item.sizeBytes / 1024 ** 2)} MB`,
             ].join(' · ')}
             coverUrl={null}
+            icon="folder"
             panel={
                 isOpen &&
                 needsHelp &&
@@ -70,7 +71,7 @@ export const QueueRow = ({ gateway, item, onError, onShowJob }: QueueRowProps) =
             }
             title={item.name}
         >
-            <Text size="sm" variant="secondary">
+            <Text fw={500} size="sm">
                 {t(`forkshin.queueState.${state}`, {
                     attempt: item.attempt,
                     defaultValue: state,
@@ -78,7 +79,7 @@ export const QueueRow = ({ gateway, item, onError, onShowJob }: QueueRowProps) =
                     minutes: Math.ceil(item.retryInSeconds / 60),
                 })}
             </Text>
-            {isImporting && <Progress animated mt={4} size="xs" value={100} />}
+            {isImporting && <Progress animated mt="xs" size="xs" value={100} />}
         </AlbumRow>
     );
 };

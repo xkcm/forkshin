@@ -31,7 +31,7 @@ export const EditionPanel = ({
     return (
         <div className={styles.panel}>
             {showSourceOption && controls}
-            <Text fw={500} size="sm">
+            <Text className={styles.heading} fw={600} size="sm">
                 {t('forkshin.edition.title')}
             </Text>
             {editions.data?.map((edition) => (
@@ -41,11 +41,11 @@ export const EditionPanel = ({
                     onClick={() => onChoose(edition.releaseMbid, options)}
                     type="button"
                 >
-                    <Text size="sm">
+                    <Text fw={500} size="sm">
                         {edition.title}
                         {edition.disambiguation && ` (${edition.disambiguation})`}
                     </Text>
-                    <Text size="sm" variant="secondary">
+                    <Text isMuted size="sm">
                         {[
                             t('forkshin.tracks', { count: edition.trackCount }),
                             edition.discCount > 1 &&

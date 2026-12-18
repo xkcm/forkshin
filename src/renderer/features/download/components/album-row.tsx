@@ -10,11 +10,21 @@ interface AlbumRowProps {
     artist: string;
     children: ReactNode;
     coverUrl: null | string;
+    /** Stands in for a missing cover. */
+    icon?: 'album' | 'folder' | 'track';
     panel?: ReactNode;
     title: string;
 }
 
-export const AlbumRow = ({ actions, artist, children, coverUrl, panel, title }: AlbumRowProps) => {
+export const AlbumRow = ({
+    actions,
+    artist,
+    children,
+    coverUrl,
+    icon = 'album',
+    panel,
+    title,
+}: AlbumRowProps) => {
     const [hasCover, setHasCover] = useState(true);
 
     return (
@@ -23,14 +33,14 @@ export const AlbumRow = ({ actions, artist, children, coverUrl, panel, title }: 
                 {coverUrl && hasCover ? (
                     <img alt="" loading="lazy" onError={() => setHasCover(false)} src={coverUrl} />
                 ) : (
-                    <Icon color="muted" icon="album" size="xl" />
+                    <Icon color="muted" icon={icon} size="2xl" />
                 )}
             </div>
             <div className={styles.meta}>
-                <Text fw={500} overflow="hidden">
+                <Text fw={600} overflow="hidden">
                     {title}
                 </Text>
-                <Text overflow="hidden" size="sm" variant="secondary">
+                <Text isMuted overflow="hidden" size="sm">
                     {artist}
                 </Text>
                 {children}

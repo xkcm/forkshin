@@ -86,6 +86,7 @@ export const HitRow = ({
             }
             artist={hit.artist}
             coverUrl={hit.coverUrl}
+            icon={kind}
             panel={
                 isOpen &&
                 (kind === 'track' ? (
@@ -111,7 +112,7 @@ export const HitRow = ({
             }
             title={hit.title}
         >
-            <Text size="sm" variant="secondary">
+            <Text isMuted size="sm">
                 {[
                     hit.album,
                     hit.year,

@@ -14,6 +14,7 @@ import {
 import { Button, Group, SegmentedControl, Spinner, Text, TextInput } from '../host';
 import styles from './download-route.module.css';
 import { EditionPanel } from './edition-panel';
+import { Notice } from './notice';
 
 interface ImportPanelProps {
     gateway: Gateway;
@@ -42,7 +43,7 @@ const Tags = ({ tags }: { tags: QueueDetails['tags'] }) => {
             </Group>
             {isOpen &&
                 tags.tracks.map((track) => (
-                    <Text key={track.file} size="sm" variant="secondary">
+                    <Text isMuted key={track.file} size="sm">
                         {[
                             // Some files have "3/12" there.
                             track.number.split('/')[0],
@@ -105,7 +106,7 @@ const ImportForm = ({
     return (
         <div className={styles.panel}>
             {tags && <Tags tags={tags} />}
-            <Text fw={500} size="sm">
+            <Text className={styles.heading} fw={600} size="sm">
                 {t('forkshin.queueItem.what')}
             </Text>
             <form onSubmit={submit}>
@@ -146,10 +147,10 @@ const ImportForm = ({
                     onClick={() => choose(hit)}
                     type="button"
                 >
-                    <Text size="sm">
+                    <Text fw={500} size="sm">
                         {hit.artist} – {hit.title}
                     </Text>
-                    <Text size="sm" variant="secondary">
+                    <Text isMuted size="sm">
                         {[
                             hit.album,
                             hit.year,
@@ -162,15 +163,13 @@ const ImportForm = ({
                             .join(' · ')}
                     </Text>
                     {kind === 'album' && hit.trackCount && hit.trackCount !== item.files && (
-                        <Text fw={500} size="sm">
-                            {t('forkshin.queueItem.otherCount', { count: item.files })}
-                        </Text>
+                        <Notice>{t('forkshin.queueItem.otherCount', { count: item.files })}</Notice>
                     )}
                 </button>
             ))}
             {tags && (
                 <Group gap="sm">
-                    <Text size="sm" variant="secondary">
+                    <Text isMuted size="sm">
                         {t('forkshin.queueItem.asIs')}
                     </Text>
                     <Button

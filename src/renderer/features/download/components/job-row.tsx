@@ -9,6 +9,7 @@ import { describeProblem } from '../problem';
 import { providerName, sourceName } from '../provider-name';
 import { AlbumRow, LibraryActions } from './album-row';
 import { EditionPanel } from './edition-panel';
+import { Notice } from './notice';
 import { SourcePanel } from './source-panel';
 
 /** Where it comes from and, while it is coming, how far it is. */
@@ -92,6 +93,7 @@ export const JobRow = ({
             }
             artist={job.artist}
             coverUrl={job.kind === 'album' ? job.coverUrl : null}
+            icon={job.kind === 'track' ? 'track' : 'album'}
             panel={
                 isOpen && isChoosing ? (
                     <SourcePanel
@@ -115,34 +117,36 @@ export const JobRow = ({
             }
             title={job.title || '…'}
         >
-            <Text size="sm" variant="secondary">
-                {describeState(job, t)}
+            <Text size="sm">
+                <Text component="span" fw={600} size="sm">
+                    {describeState(job, t)}
+                </Text>
                 {job.reason &&
                     `: ${t(`forkshin.reason.${job.reason}`, { defaultValue: job.reason })}`}
             </Text>
             {/* Otherwise "not found" would seem to be about all of them. */}
             {job.provider && !job.download && (
-                <Text size="sm" variant="secondary">
+                <Text isMuted size="sm">
                     {t('forkshin.onlyProvider', { provider: providerName(job.provider) })}
                 </Text>
             )}
             {/* After a failure the lines below say where it was. */}
             {job.download && !isChoosing && job.state !== 'failed' && (
-                <Text overflow="hidden" size="sm" variant="secondary">
+                <Text isMuted overflow="hidden" size="sm">
                     {describe(job.download, isDownloading, t)}
                 </Text>
             )}
             {/* A download that worked in the end needs no explanation. */}
             {job.state !== 'ready' &&
                 failures.map((failure, index) => (
-                    <Text key={index} size="sm" style={{ overflowWrap: 'anywhere' }}>
+                    <Notice isError key={index}>
                         {failure}
-                    </Text>
+                    </Notice>
                 ))}
             {active && (
                 <Progress
                     animated={!isDownloading}
-                    mt={4}
+                    mt="xs"
                     size="xs"
                     value={isDownloading ? job.progress * 100 : 100}
                 />
