@@ -113,7 +113,7 @@ const server = http.createServer((req, res) => {
             return res.writeHead(204).end();
         }
         if (job?.state === 'downloading' && ++polls > 4) {
-            Object.assign(job, { reason: 'not_imported', state: 'needs_review' });
+            Object.assign(job, { failures: [{ folder: 'f', message: 'Stream error: 404', provider: 'othershop', source: 'othershop' }], reason: 'not_imported', state: 'needs_review' });
         }
         return send(job ? [job] : []);
     }
@@ -232,6 +232,7 @@ const run = async () => {
     await step('it says where the files come from and how fast', `document.querySelector('main').innerText.includes('Soulseek · peer · MP3 · 5/12 files · 3.0 MB/s')`);
     if (screenshot) await capture(screenshot.replace('.png', '-progress.png'));
     await step('an uncertain album can be reviewed', button('Add to library as…'));
+    await step('it says why a source failed', `document.querySelector('main').innerText.includes('othershop: Stream error: 404')`);
     await js(`${button('Add to library as…')}.click()`);
     await step('the review lists editions', option('deluxe'));
     await js(`${option('deluxe')}.click()`);

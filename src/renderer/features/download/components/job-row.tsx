@@ -2,7 +2,7 @@ import { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Download, Gateway, isActive, Job } from '../gateway';
+import { Download, Failure, Gateway, isActive, Job } from '../gateway';
 import { ActionIcon, Button, Progress, Text } from '../host';
 import { providerName } from '../provider-name';
 import { AlbumRow, LibraryActions } from './album-row';
@@ -23,6 +23,10 @@ const describe = (download: Download, isDownloading: boolean, t: TFunction) =>
     ]
         .filter(Boolean)
         .join(' · ');
+
+/** Which source failed and why; some providers have only themselves as the source. */
+const describeFailure = ({ message, provider, source }: Failure) =>
+    `${[providerName(provider), source !== provider && source].filter(Boolean).join(' · ')}: ${message}`;
 
 interface JobRowProps {
     canReview: boolean;
@@ -53,6 +57,11 @@ export const JobRow = ({
     const isChoosing = job.state === 'choosing';
     const isOpen = isToggled ?? (opensSources && isChoosing);
     const isReviewing = job.state === 'needs_review' && canReview;
+    const failures = job.failures?.length
+        ? job.failures.map(describeFailure)
+        : job.error
+          ? [job.error]
+          : [];
     const removeLabel = t(active ? 'forkshin.action.cancel' : 'forkshin.action.remove');
 
     return (
@@ -123,6 +132,13 @@ export const JobRow = ({
                     {describe(job.download, isDownloading, t)}
                 </Text>
             )}
+            {/* A download that worked in the end needs no explanation. */}
+            {job.state !== 'ready' &&
+                failures.map((failure, index) => (
+                    <Text key={index} size="sm" style={{ overflowWrap: 'anywhere' }}>
+                        {failure}
+                    </Text>
+                ))}
             {active && (
                 <Progress
                     animated={!isDownloading}

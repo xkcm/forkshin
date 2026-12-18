@@ -37,6 +37,7 @@ export type Edition = {
     trackCount: number;
     year: null | number;
 };
+export type Failure = { folder: string; message: string; provider: string; source: string };
 export type Hit = {
     album: null | string;
     artist: string;
@@ -55,6 +56,10 @@ export type Job = {
     coverUrl: string;
     /** Missing in gateways older than 1.6. */
     download?: Download | null;
+    /** Why the last source failed, in the provider's words. Missing in gateways older than 1.12. */
+    error?: null | string;
+    /** Every source that failed, oldest first. */
+    failures?: Failure[];
     id: string;
     kind: Kind;
     mbid: string;

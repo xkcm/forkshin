@@ -80,7 +80,7 @@ const en = {
         waiting: 'Not recognized yet, next try in {{minutes}} min ({{attempt}}/{{max}})',
     },
     reason: {
-        all_sources_failed: 'Every user who has it failed or never answered',
+        all_sources_failed: 'Every source failed',
         import_failed: 'The organizer could not add it to the library',
         insufficient_storage: 'Not enough space on the server',
         mp3_only: 'Nobody has it in FLAC, but there is an MP3 version',
@@ -220,7 +220,7 @@ const pl = {
         waiting: 'Jeszcze nie rozpoznano, następna próba za {{minutes}} min ({{attempt}}/{{max}})',
     },
     reason: {
-        all_sources_failed: 'U żadnego z użytkowników nie udało się pobrać',
+        all_sources_failed: 'Nie udało się pobrać z żadnego źródła',
         import_failed: 'Organizer nie zdołał dodać do biblioteki',
         insufficient_storage: 'Za mało miejsca na serwerze',
         mp3_only: 'Nikt nie ma FLAC, ale jest wersja MP3',
