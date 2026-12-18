@@ -27,7 +27,7 @@ desktop() {
     pnpm run build:electron || return 1
     # With the switch forced on, the bundler drops the updater. If its code is back, the app
     # could replace itself with the original Feishin.
-    ! grep -rlF --include='*.js' -e checkForUpdatesAndNotify out/main || { echo 'auto-updater code is in the build'; return 1; }
+    ! grep -rlF --include='*.js' -e checkForUpdates out/main || { echo 'auto-updater code is in the build'; return 1; }
 }
 smoke() {
     pnpm run build:web || return 1
