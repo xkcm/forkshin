@@ -79,6 +79,10 @@ const server = http.createServer((req, res) => {
             Object.assign(job, { navidromeAlbumId: 'album-1', reason: null, state: 'ready' });
             return send(job, 202);
         }
+        if (req.method === 'DELETE') {
+            job = null;
+            return res.writeHead(204).end();
+        }
         if (job?.state === 'downloading' && ++polls > 2) {
             Object.assign(job, { reason: 'not_imported', state: 'needs_review' });
         }
@@ -125,9 +129,10 @@ const run = async () => {
         }
         console.log(`ok - ${name}`);
     };
-    const button = (text) => `[...document.querySelectorAll('main button')].find((b) => b.innerText.trim() === '${text}')`;
+    const button = (text) => `[...document.querySelectorAll('main button')].find((b) => b.checkVisibility() && b.innerText.trim() === '${text}')`;
 
-    const option = (text) => `[...document.querySelectorAll('main button')].find((b) => b.innerText.includes('${text}'))`;
+    const option = (text) => `[...document.querySelectorAll('main button')].find((b) => b.checkVisibility() && b.innerText.includes('${text}'))`;
+    const tab = (text) => `[...document.querySelectorAll('main [role=tab]')].find((b) => b.innerText.trim().startsWith('${text}'))`;
     const capture = async (file) => {
         await new Promise((resolve) => setTimeout(resolve, 600));
         fs.writeFileSync(file, (await window.webContents.capturePage()).toPNG());
@@ -171,6 +176,12 @@ const run = async () => {
     await step('editions are listed', option('deluxe'));
     if (screenshot) await capture(screenshot.replace('.png', '-edition.png'));
     await js(`${option('deluxe')}.click()`);
+    await step('the Pending tab counts the new job', `${tab('Pending')}?.innerText.includes('1')`);
+    await step('the job stays out of the search results', `${tab('Search results')}.ariaSelected === 'true' && !document.querySelector('main').innerText.includes('Nobody has it in FLAC')`);
+    if (screenshot) await capture(screenshot.replace('.png', '-results.png'));
+    await step('the search result says what the job needs', button('Choose source'));
+    await js(`${button('Choose source')}.click()`);
+    await step('it leads to the Pending tab', `${tab('Pending')}.ariaSelected === 'true'`);
     await step('MP3 needs a decision', `${button('Choose source')} && document.querySelector('main').innerText.includes('Nobody has it in FLAC')`);
     await js(`${button('Choose source')}.click()`);
     await step('sources are listed', option('MP3 320 kbps'));
@@ -182,8 +193,20 @@ const run = async () => {
     await js(`${button('Add to library as…')}.click()`);
     await step('the review lists editions', option('deluxe'));
     await js(`${option('deluxe')}.click()`);
+    await step('a finished job leaves the Pending tab', `document.querySelector('main').innerText.includes('Nothing is being downloaded')`);
+    await js(`${tab('Downloaded')}.click()`);
     await step('a finished job can be played', button('Play'));
     if (screenshot) await capture(screenshot);
+    await js(`location.hash = '#/library/folders'`);
+    await step('another page opens', `!${tab('Downloaded')}`);
+    await js(`location.hash = '#/download'`);
+    await step('the page remembers the tab and the search', `${tab('Downloaded')}?.ariaSelected === 'true' && document.querySelector('main form input:not([type=radio])').value === 'smoke'`);
+    await js(`${tab('Search results')}.click()`);
+    await step('the results are still there', `document.querySelector('main').innerText.includes('Smoke Album') && ${button('Play')}`);
+    await js(`${tab('Downloaded')}.click()`);
+    await step('the list can be cleared', button('Clear list'));
+    await js(`${button('Clear list')}.click()`);
+    await step('the cleared list is empty', `document.querySelector('main').innerText.includes('Finished downloads will appear here')`);
 
     await js(`location.hash = '#/library/folders'`);
     const row = `[...document.querySelectorAll('main *')].find((e) => !e.children.length && e.textContent.trim() === 'Old Artist')`;

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import {
     GatewayError,
+    Job,
     Kind,
     useGateway,
     useGatewayStatus,
@@ -14,6 +15,7 @@ import {
 import {
     ActionIcon,
     AnimatedPage,
+    Badge,
     Button,
     Center,
     Group,
@@ -26,15 +28,19 @@ import {
     ServerType,
     Spinner,
     Stack,
+    Tabs,
     Text,
     TextInput,
-    TextTitle,
     toast,
+    useSessionStorage,
 } from '../host';
 import styles from './download-route.module.css';
 import { GatewayField } from './gateway-field';
 import { HitRow } from './hit-row';
 import { JobRow } from './job-row';
+
+type DownloadTab = 'downloaded' | 'pending' | 'results';
+type View = { kind: Kind; query: string; tab: DownloadTab };
 
 const toGb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
 
@@ -42,15 +48,19 @@ const DownloadPage = () => {
     const { t } = useTranslation();
     const gateway = useGateway();
     const queryClient = useQueryClient();
-    const [input, setInput] = useState('');
-    const [query, setQuery] = useState('');
-    const [kind, setKind] = useState<Kind>('album');
+    // Survives a visit to another page, but not a restart.
+    const [{ kind, query, tab }, setView] = useSessionStorage<View>({
+        defaultValue: { kind: 'album', query: '', tab: 'results' },
+        getInitialValueInEffect: false,
+        key: 'forkshin_download_view',
+    });
+    const [input, setInput] = useState(query);
     const [isEditingUrl, setIsEditingUrl] = useState(false);
 
     const status = useGatewayStatus(gateway);
     const search = useSearch(gateway, kind, query);
     const jobs = useJobs(gateway);
-    const { choose, download, importAs, remove } = useJobActions(gateway);
+    const { choose, clear, download, importAs, remove } = useJobActions(gateway);
 
     const describeError = (error: Error) => {
         const code = error instanceof GatewayError ? error.status : -1;
@@ -79,11 +89,12 @@ const DownloadPage = () => {
         );
     }
 
+    const setTab = (next: DownloadTab) => setView((view) => ({ ...view, tab: next }));
     const submitSearch = (event: FormEvent) => {
         event.preventDefault();
         const next = input.trim();
         if (next === query && search.isError) search.refetch();
-        setQuery(next);
+        setView((view) => ({ ...view, query: next, tab: 'results' }));
     };
     const submitUrl = (event: FormEvent) => {
         event.preventDefault();
@@ -94,6 +105,34 @@ const DownloadPage = () => {
     const isDiskFull = disk?.ok === false;
     const jobByMbid = new Map(jobs.data?.map((job) => [job.mbid, job]));
     const connectionError = status.error ?? jobs.error;
+    // Everything unfinished, including jobs that failed or wait for a decision.
+    const pendingJobs = jobs.data?.filter((job) => job.state !== 'ready') ?? [];
+    const downloadedJobs = jobs.data?.filter((job) => job.state === 'ready') ?? [];
+
+    const renderJobs = (list: Job[], emptyText: string) => {
+        if (jobs.isLoading) return <Spinner container />;
+        if (jobs.data && !list.length) return <Text variant="secondary">{emptyText}</Text>;
+        return (
+            <Stack gap="xs">
+                {list.map((job) => (
+                    <JobRow
+                        canReview={Boolean(status.data?.features.review)}
+                        gateway={gateway}
+                        job={job}
+                        key={job.id}
+                        onChooseSource={(sourceId) =>
+                            choose.mutate({ jobId: job.id, sourceId }, { onError })
+                        }
+                        onImport={(releaseMbid) =>
+                            importAs.mutate({ jobId: job.id, releaseMbid }, { onError })
+                        }
+                        onRemove={() => remove.mutate(job.id, { onError })}
+                        onRetry={() => download.mutate(job, { onError })}
+                    />
+                ))}
+            </Stack>
+        );
+    };
 
     return (
         <>
@@ -148,7 +187,9 @@ const DownloadPage = () => {
                                         { label: t('forkshin.kind.album'), value: 'album' },
                                         { label: t('forkshin.kind.track'), value: 'track' },
                                     ]}
-                                    onChange={(value) => setKind(value as Kind)}
+                                    onChange={(value) =>
+                                        setView((view) => ({ ...view, kind: value as Kind }))
+                                    }
                                     value={kind}
                                 />
                             )}
@@ -171,48 +212,74 @@ const DownloadPage = () => {
                         </Group>
                     </form>
 
-                    {Boolean(jobs.data?.length) && (
-                        <Stack gap="xs">
-                            <TextTitle order={3}>{t('forkshin.queue')}</TextTitle>
-                            {jobs.data?.map((job) => (
-                                <JobRow
-                                    canReview={Boolean(status.data?.features.review)}
-                                    gateway={gateway}
-                                    job={job}
-                                    key={job.id}
-                                    onChooseSource={(sourceId) =>
-                                        choose.mutate({ jobId: job.id, sourceId }, { onError })
-                                    }
-                                    onImport={(releaseMbid) =>
-                                        importAs.mutate({ jobId: job.id, releaseMbid }, { onError })
-                                    }
-                                    onRemove={() => remove.mutate(job.id, { onError })}
-                                    onRetry={() => download.mutate(job, { onError })}
-                                />
-                            ))}
-                        </Stack>
-                    )}
-
-                    {search.isLoading && <Spinner container />}
-                    {search.error && <Text role="alert">{describeError(search.error)}</Text>}
-                    {search.data?.length === 0 && <Text>{t('forkshin.noResults')}</Text>}
-                    {Boolean(search.data?.length) && (
-                        <Stack gap="xs">
-                            {search.data?.map((hit) => (
-                                <HitRow
-                                    gateway={gateway}
-                                    hit={hit}
-                                    isDisabled={isDiskFull}
-                                    isPending={
-                                        download.isPending && download.variables.mbid === hit.mbid
-                                    }
-                                    job={jobByMbid.get(hit.mbid)}
-                                    key={hit.mbid}
-                                    onDownload={(request) => download.mutate(request, { onError })}
-                                />
-                            ))}
-                        </Stack>
-                    )}
+                    <Tabs onChange={(value) => setTab(value as DownloadTab)} value={tab}>
+                        <Tabs.List>
+                            <Tabs.Tab value="results">{t('forkshin.tab.results')}</Tabs.Tab>
+                            <Tabs.Tab
+                                rightSection={
+                                    pendingJobs.length > 0 && (
+                                        <Badge my={-6}>{pendingJobs.length}</Badge>
+                                    )
+                                }
+                                value="pending"
+                            >
+                                {t('forkshin.tab.pending')}
+                            </Tabs.Tab>
+                            <Tabs.Tab value="downloaded">{t('forkshin.tab.downloaded')}</Tabs.Tab>
+                        </Tabs.List>
+                        <Tabs.Panel value="results">
+                            {!query && (
+                                <Text variant="secondary">{t('forkshin.empty.results')}</Text>
+                            )}
+                            {search.isLoading && <Spinner container />}
+                            {search.error && (
+                                <Text role="alert">{describeError(search.error)}</Text>
+                            )}
+                            {search.data?.length === 0 && <Text>{t('forkshin.noResults')}</Text>}
+                            <Stack gap="xs">
+                                {search.data?.map((hit) => (
+                                    <HitRow
+                                        gateway={gateway}
+                                        hit={hit}
+                                        isDisabled={isDiskFull}
+                                        isPending={
+                                            download.isPending &&
+                                            download.variables.mbid === hit.mbid
+                                        }
+                                        job={jobByMbid.get(hit.mbid)}
+                                        key={hit.mbid}
+                                        onDownload={(request) =>
+                                            download.mutate(request, { onError })
+                                        }
+                                        onShowJob={() => setTab('pending')}
+                                    />
+                                ))}
+                            </Stack>
+                        </Tabs.Panel>
+                        <Tabs.Panel value="pending">
+                            {renderJobs(pendingJobs, t('forkshin.empty.pending'))}
+                        </Tabs.Panel>
+                        <Tabs.Panel value="downloaded">
+                            {downloadedJobs.length > 0 && (
+                                <Group justify="flex-end" mb="xs">
+                                    <Button
+                                        loading={clear.isPending}
+                                        onClick={() =>
+                                            clear.mutate(
+                                                downloadedJobs.map((job) => job.id),
+                                                { onError },
+                                            )
+                                        }
+                                        size="compact-sm"
+                                        variant="subtle"
+                                    >
+                                        {t('forkshin.action.clear')}
+                                    </Button>
+                                </Group>
+                            )}
+                            {renderJobs(downloadedJobs, t('forkshin.empty.downloaded'))}
+                        </Tabs.Panel>
+                    </Tabs>
                 </Stack>
             </ScrollArea>
         </>

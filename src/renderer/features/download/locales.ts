@@ -6,6 +6,7 @@ const en = {
         addToLibrary: 'Add to library as…',
         cancel: 'Cancel',
         chooseSource: 'Choose source',
+        clear: 'Clear list',
         download: 'Download',
         open: 'Open',
         play: 'Play',
@@ -35,6 +36,11 @@ const en = {
         manual: 'Let me choose the source myself',
         title: 'Which edition?',
     },
+    empty: {
+        downloaded: 'Finished downloads will appear here.',
+        pending: 'Nothing is being downloaded.',
+        results: 'Search for an artist and title to find music to download.',
+    },
     error: {
         generic: 'music-gateway returned an error: {{message}}',
         unauthorized: 'Navidrome rejected your login. Sign in to the server again.',
@@ -46,7 +52,6 @@ const en = {
     kind: { album: 'Albums', track: 'Tracks' },
     navidromeOnly: 'Downloading works only with a Navidrome server.',
     noResults: 'Nothing found',
-    queue: 'Downloads',
     reason: {
         all_sources_failed: 'Every user who has it failed or never answered',
         import_failed: 'The organizer could not add it to the library',
@@ -85,6 +90,7 @@ const en = {
         ready: 'Ready',
         searching: 'Searching Soulseek',
     },
+    tab: { downloaded: 'Downloaded', pending: 'Pending', results: 'Search results' },
     title: 'Download',
     tracks_one: '{{count}} track',
     tracks_other: '{{count}} tracks',
@@ -95,6 +101,7 @@ const pl = {
         addToLibrary: 'Dodaj do biblioteki jako…',
         cancel: 'Anuluj',
         chooseSource: 'Wybierz źródło',
+        clear: 'Wyczyść listę',
         download: 'Pobierz',
         open: 'Otwórz',
         play: 'Odtwórz',
@@ -130,6 +137,11 @@ const pl = {
         manual: 'Chcę sam wybrać źródło',
         title: 'Które wydanie?',
     },
+    empty: {
+        downloaded: 'Tu pojawią się ukończone pobrania.',
+        pending: 'Nic się teraz nie pobiera.',
+        results: 'Wpisz artystę i tytuł, aby znaleźć muzykę do pobrania.',
+    },
     error: {
         generic: 'music-gateway zwrócił błąd: {{message}}',
         unauthorized: 'Navidrome odrzucił dane logowania. Zaloguj się do serwera ponownie.',
@@ -141,7 +153,6 @@ const pl = {
     kind: { album: 'Albumy', track: 'Utwory' },
     navidromeOnly: 'Pobieranie działa tylko z serwerem Navidrome.',
     noResults: 'Nic nie znaleziono',
-    queue: 'Pobierane',
     reason: {
         all_sources_failed: 'U żadnego z użytkowników nie udało się pobrać',
         import_failed: 'Organizer nie zdołał dodać do biblioteki',
@@ -185,6 +196,7 @@ const pl = {
         ready: 'Gotowe',
         searching: 'Szukanie w Soulseek',
     },
+    tab: { downloaded: 'Pobrane', pending: 'W toku', results: 'Wyniki wyszukiwania' },
     title: 'Pobieranie',
     tracks_few: '{{count}} utwory',
     tracks_many: '{{count}} utworów',

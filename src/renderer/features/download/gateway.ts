@@ -161,6 +161,8 @@ export const useGatewayStatus = (gateway: Gateway) =>
 export const useSearch = (gateway: Gateway, kind: Kind, query: string) =>
     useQuery({
         enabled: gateway.isSupported && query.length >= 2,
+        // Kept, so that the results are still there after a visit to another page.
+        gcTime: 30 * 60_000,
         queryFn: ({ signal }) =>
             gateway.request<Hit[]>(`/api/search?${new URLSearchParams({ kind, q: query })}`, {
                 signal,
@@ -201,6 +203,13 @@ export const useJobActions = (gateway: Gateway) => {
     const queryClient = useQueryClient();
     const onSettled = () => queryClient.invalidateQueries({ queryKey: key(gateway, 'jobs') });
 
+    // Without the job, only a fresh search knows that the music is in the library.
+    const onRemoved = () => {
+        queryClient.invalidateQueries({ queryKey: key(gateway, 'search') });
+        return onSettled();
+    };
+    const removeJob = (id: string) => gateway.request(`/api/jobs/${id}`, { method: 'DELETE' });
+
     const post = (path: string, body: unknown) =>
         gateway.request(path, { body: JSON.stringify(body), method: 'POST' });
 
@@ -220,8 +229,21 @@ export const useJobActions = (gateway: Gateway) => {
         onSettled,
     });
     const remove = useMutation({
-        mutationFn: (id: string) => gateway.request(`/api/jobs/${id}`, { method: 'DELETE' }),
-        onSettled,
+        mutationFn: (id: string) => removeJob(id),
+        onSettled: onRemoved,
     });
-    return { choose, download, importAs, remove };
+    const clear = useMutation({
+        mutationFn: async (ids: string[]) => {
+            const results = await Promise.allSettled(ids.map(removeJob));
+            const failed = results.find(
+                (result) =>
+                    result.status === 'rejected' &&
+                    // Already removed, e.g. from another device.
+                    !(result.reason instanceof GatewayError && result.reason.status === 404),
+            );
+            if (failed?.status === 'rejected') throw failed.reason;
+        },
+        onSettled: onRemoved,
+    });
+    return { choose, clear, download, importAs, remove };
 };
