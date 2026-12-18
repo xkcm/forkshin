@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { HashRouter, Route, Routes } from 'react-router';
 
+import { downloadRoute } from '/@/renderer/features/download';
 import { ShuffleAllContextModal } from '/@/renderer/features/player/components/shuffle-all-modal';
 import { SettingsContextModal } from '/@/renderer/features/settings/components/settings-modal';
 import { RouterErrorBoundary } from '/@/renderer/features/shared/components/router-error-boundary';
@@ -337,6 +338,7 @@ export const AppRouter = () => {
                                                 />
                                             </Route>
                                         </Route>
+                                        {downloadRoute}
                                         <Route element={<InvalidRoute />} path="*" />
                                     </Route>
                                 </Route>

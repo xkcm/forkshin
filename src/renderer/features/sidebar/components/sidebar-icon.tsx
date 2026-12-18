@@ -28,6 +28,8 @@ import { generatePath, useLocation } from 'react-router';
 
 import styles from './sidebar-icon.module.css';
 
+import { DOWNLOAD_ROUTE } from '/@/renderer/features/download/constants';
+import { DownloadSidebarIcon } from '/@/renderer/features/download/sidebar-icon';
 import { AppRoute } from '/@/renderer/router/routes';
 import { LibraryItem } from '/@/shared/types/domain-types';
 
@@ -75,6 +77,8 @@ export const SidebarIcon = ({ active, route, size }: SidebarIconProps) => {
             case AppRoute.SETTINGS:
                 if (isActive) return <RiSettings2Fill size={size} />;
                 return <RiSettings2Line size={size} />;
+            case DOWNLOAD_ROUTE:
+                return <DownloadSidebarIcon active={isActive} size={size} />;
             case generatePath(AppRoute.SEARCH, { itemType: LibraryItem.SONG }):
                 if (isActive) return <RiSearchFill size={size} />;
                 return <RiSearchLine size={size} />;

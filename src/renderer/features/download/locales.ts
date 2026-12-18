@@ -1,0 +1,108 @@
+import i18n from '/@/i18n/i18n';
+
+// Kept out of src/i18n/locales, which upstream changes several times a week.
+const en = {
+    action: {
+        cancel: 'Cancel',
+        download: 'Download',
+        open: 'Open',
+        play: 'Play',
+        remove: 'Remove from list',
+        retry: 'Try again',
+        save: 'Save',
+        search: 'Search',
+        settings: 'Gateway address',
+    },
+    diskFree: '{{size}} GB free on the server',
+    diskLow: 'Not enough space on the server: {{size}} GB free, {{min}} GB required',
+    error: {
+        generic: 'music-gateway returned an error: {{message}}',
+        unauthorized: 'Navidrome rejected your login. Sign in to the server again.',
+        unreachable: 'Cannot reach music-gateway at {{url}}. Is Tailscale on?',
+    },
+    gatewayUrl: 'music-gateway address',
+    inLibrary: 'In library',
+    navidromeOnly: 'Downloading works only with a Navidrome server.',
+    noResults: 'No albums found',
+    queue: 'Downloads',
+    reason: {
+        all_sources_failed: 'Every user who has it failed or never answered',
+        insufficient_storage: 'Not enough space on the server',
+        multi_disc: 'Found only split into disc folders, which cannot be imported automatically',
+        no_match: 'Found, but not as a complete FLAC album',
+        no_results: 'Nobody is sharing this album right now',
+        not_imported: 'Downloaded, but the organizer was not sure what it is. Match it by hand.',
+        partial_download: 'Some tracks are missing. The rest is waiting on the server.',
+        upstream: 'A service on the server did not respond',
+    },
+    searchPlaceholder: 'Artist or album',
+    state: {
+        downloading: 'Downloading',
+        failed: 'Failed',
+        needs_review: 'Needs review',
+        not_found: 'Not found',
+        organizing: 'Adding to library',
+        queued: 'Waiting for the other user',
+        ready: 'Ready',
+        searching: 'Searching Soulseek',
+    },
+    title: 'Download',
+    tracks_one: '{{count}} track',
+    tracks_other: '{{count}} tracks',
+};
+
+const pl = {
+    action: {
+        cancel: 'Anuluj',
+        download: 'Pobierz',
+        open: 'Otwórz',
+        play: 'Odtwórz',
+        remove: 'Usuń z listy',
+        retry: 'Spróbuj ponownie',
+        save: 'Zapisz',
+        search: 'Szukaj',
+        settings: 'Adres gatewaya',
+    },
+    diskFree: 'Na serwerze wolne {{size}} GB',
+    diskLow: 'Za mało miejsca na serwerze: wolne {{size}} GB, potrzeba {{min}} GB',
+    error: {
+        generic: 'music-gateway zwrócił błąd: {{message}}',
+        unauthorized: 'Navidrome odrzucił dane logowania. Zaloguj się do serwera ponownie.',
+        unreachable: 'Brak połączenia z music-gateway ({{url}}). Czy Tailscale jest włączony?',
+    },
+    gatewayUrl: 'Adres music-gateway',
+    inLibrary: 'W bibliotece',
+    navidromeOnly: 'Pobieranie działa tylko z serwerem Navidrome.',
+    noResults: 'Nie znaleziono albumów',
+    queue: 'Pobierane',
+    reason: {
+        all_sources_failed: 'U żadnego z użytkowników nie udało się pobrać',
+        insufficient_storage: 'Za mało miejsca na serwerze',
+        multi_disc:
+            'Jest tylko w folderach podzielonych na płyty, a tych nie da się dodać automatycznie',
+        no_match: 'Jest, ale nie jako kompletny album FLAC',
+        no_results: 'Nikt teraz nie udostępnia tego albumu',
+        not_imported: 'Pobrany, ale bez pewnego dopasowania. Dopasuj go ręcznie na serwerze.',
+        partial_download: 'Brakuje części utworów. Reszta czeka na serwerze.',
+        upstream: 'Usługa na serwerze nie odpowiedziała',
+    },
+    searchPlaceholder: 'Artysta lub album',
+    state: {
+        downloading: 'Pobieranie',
+        failed: 'Błąd',
+        needs_review: 'Do sprawdzenia',
+        not_found: 'Nie znaleziono',
+        organizing: 'Dodawanie do biblioteki',
+        queued: 'Czeka na użytkownika',
+        ready: 'Gotowe',
+        searching: 'Szukanie w Soulseek',
+    },
+    title: 'Pobieranie',
+    tracks_few: '{{count}} utwory',
+    tracks_many: '{{count}} utworów',
+    tracks_one: '{{count}} utwór',
+    tracks_other: '{{count}} utworu',
+};
+
+i18n.addResourceBundle('en', 'translation', { forkshin: en }, true, true);
+i18n.addResourceBundle('pl', 'translation', { forkshin: pl }, true, true);

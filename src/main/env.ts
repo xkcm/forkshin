@@ -1,5 +1,6 @@
 export const disableAutoUpdates = () => {
-    return process.env['DISABLE_AUTO_UPDATES'];
+    // Forkshin: upstream's updater would replace this fork with the original app.
+    return true;
 };
 
 export const isMacOS = () => {

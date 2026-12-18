@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { DOWNLOAD_LABEL_KEY, DOWNLOAD_SIDEBAR_ID } from '/@/renderer/features/download/constants';
 import { DraggableItems } from '/@/renderer/features/settings/components/general/draggable-items';
 import {
     sidebarItems as defaultSidebarItems,
@@ -24,6 +25,7 @@ const SIDEBAR_ITEMS: Array<[string, string]> = [
     [SidebarItem.SEARCH, 'page.sidebar.search'],
     [SidebarItem.SETTINGS, 'page.sidebar.settings'],
     [SidebarItem.TRACKS, 'page.sidebar.tracks'],
+    [DOWNLOAD_SIDEBAR_ID, DOWNLOAD_LABEL_KEY],
 ];
 
 export const SidebarReorder = () => {

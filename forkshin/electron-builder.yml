@@ -1,0 +1,13 @@
+# Own identity, so Forkshin and the original Feishin can be installed side by side
+# and never touch each other's settings. Everything else comes from upstream.
+extends: ./electron-builder.yml
+appId: com.xkcmsolutions.forkshin
+productName: Forkshin
+extraMetadata:
+    name: forkshin
+    productName: Forkshin
+directories:
+    output: dist/forkshin
+# No update feed in the package: updates come only from forkshin/sync.sh.
+publish: null
+afterAllArtifactBuild: null
