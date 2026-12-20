@@ -58,6 +58,19 @@ export const JobRow = ({
     const failures = job.failures?.map((failure) => describeProblem(failure, t)) ?? [];
     // An error without a code only repeats the reason in English.
     if (!failures.length && job.error && (job.errorCode || !job.reason)) failures.push(job.error);
+    // The job went on to another source, so what is shown as downloading is not the one that failed.
+    const lastFailure = job.failures?.at(-1);
+    if (
+        job.download &&
+        lastFailure &&
+        (isDownloading || job.state === 'queued') &&
+        (lastFailure.source !== job.download.source || lastFailure.folder !== job.download.folder)
+    ) {
+        const next = t('forkshin.nextSource', {
+            source: sourceName(job.download.provider, job.download.source),
+        });
+        failures.push(`${failures.pop()}. ${next}`);
+    }
     const removeLabel = t(active ? 'forkshin.action.cancel' : 'forkshin.action.remove');
 
     return (
@@ -136,10 +149,11 @@ export const JobRow = ({
                     {describe(job.download, isDownloading, t)}
                 </Text>
             )}
-            {/* A download that worked in the end needs no explanation. */}
+            {/* A download that worked in the end needs no explanation. While the job goes on,
+                a failure is no more than the reason for the change of source. */}
             {job.state !== 'ready' &&
                 failures.map((failure, index) => (
-                    <Notice isError key={index}>
+                    <Notice isError={!active} key={index}>
                         {failure}
                     </Notice>
                 ))}

@@ -59,6 +59,7 @@ const en = {
     inLibrary: 'In library',
     kind: { album: 'Albums', track: 'Tracks' },
     navidromeOnly: 'Downloading works only with a Navidrome server.',
+    nextSource: 'Trying another source: {{source}}',
     noResults: 'Nothing found',
     onlyProvider: 'Only from {{provider}}',
     problem: {
@@ -209,6 +210,7 @@ const pl = {
     inLibrary: 'W bibliotece',
     kind: { album: 'Albumy', track: 'Utwory' },
     navidromeOnly: 'Pobieranie działa tylko z serwerem Navidrome.',
+    nextSource: 'Próbuję z innego źródła: {{source}}',
     noResults: 'Nic nie znaleziono',
     onlyProvider: 'Tylko z {{provider}}',
     problem: {
