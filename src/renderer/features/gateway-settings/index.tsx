@@ -1,5 +1,6 @@
 import './locales';
 import { Area } from './api';
+import styles from './gateway-settings.module.css';
 import { SettingsPanel } from './settings-panel';
 
 import i18n from '/@/i18n/i18n';
@@ -22,3 +23,6 @@ export const GatewayPanels = () =>
             <SettingsPanel area={area} />
         </Tabs.Panel>
     ));
+
+/** The class of the row of tabs: one scrolling line, also on a phone. */
+export const gatewayTabsClass = styles.tabs;

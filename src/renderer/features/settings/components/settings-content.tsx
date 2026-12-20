@@ -1,7 +1,11 @@
 import isElectron from 'is-electron';
 import { useTranslation } from 'react-i18next';
 
-import { GatewayPanels, GatewayTabs } from '/@/renderer/features/gateway-settings';
+import {
+    GatewayPanels,
+    GatewayTabs,
+    gatewayTabsClass,
+} from '/@/renderer/features/gateway-settings';
 import { AdvancedTab } from '/@/renderer/features/settings/components/advanced/advanced-tab';
 import { GeneralTab } from '/@/renderer/features/settings/components/general/general-tab';
 import { HotkeysTab } from '/@/renderer/features/settings/components/hotkeys/hotkeys-tab';
@@ -27,7 +31,7 @@ export const SettingsContent = () => {
                     value={currentTab}
                     variant="default"
                 >
-                    <Tabs.List>
+                    <Tabs.List className={gatewayTabsClass}>
                         <Tabs.Tab value="general">{t('page.setting.generalTab')}</Tabs.Tab>
                         <Tabs.Tab value="playback">{t('page.setting.playbackTab')}</Tabs.Tab>
                         <Tabs.Tab value="hotkeys">{t('page.setting.hotkeysTab')}</Tabs.Tab>

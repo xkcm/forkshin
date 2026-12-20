@@ -33,7 +33,8 @@ builds, the hooks below, and a click-through of both pages in the real app. The
 | `src/renderer/features/albums/components/album-detail-content.tsx` | Exports its table, tags and links, so that an album outside the library has the same ones |
 | `src/renderer/features/albums/components/album-detail-header.tsx` | `<AlbumExtras>`: the rating |
 | `src/renderer/features/artists/routes/album-artist-detail-route.tsx` | `<ArtistExtras>`: the most popular music of the artist, and what is not in the library |
-| `src/renderer/features/settings/components/settings-content.tsx` | `<GatewayTabs>` and `<GatewayPanels>`: the Discover and Download tabs |
+| `src/renderer/features/settings/components/settings-content.tsx` | `<GatewayTabs>` and `<GatewayPanels>`: the Discover and Download tabs; the tabs are one scrolling row |
+| `src/renderer/features/settings/components/settings-header.tsx` | the search and reset wrap on a narrow screen |
 | `src/renderer/lib/react-query.ts` | no raw error popups when music-gateway is down: its pages explain it |
 | `src/main/env.ts` | auto-updates always off |
 | `settings.js.template`, `Dockerfile`, `src/renderer/global.d.ts` | `MUSIC_GATEWAY_URL` of the web version |
