@@ -9,8 +9,11 @@ hooks() {
     local failed=0
     hook() { grep -qF -- "$2" "$1" || { echo "missing in $1: $2"; failed=1; }; }
     hook src/renderer/router/app-router.tsx '{downloadRoute}'
+    hook src/renderer/router/app-router.tsx '{discoverRoute}'
     hook src/renderer/features/sidebar/components/sidebar-icon.tsx 'case DOWNLOAD_ROUTE:'
+    hook src/renderer/features/sidebar/components/sidebar-icon.tsx 'case DISCOVER_ROUTE:'
     hook src/renderer/features/settings/components/general/sidebar-reorder.tsx '[DOWNLOAD_SIDEBAR_ID, DOWNLOAD_LABEL_KEY]'
+    hook src/renderer/features/settings/components/general/sidebar-reorder.tsx '[DISCOVER_SIDEBAR_ID, DISCOVER_LABEL_KEY]'
     hook src/renderer/features/servers/components/add-server-form.tsx '<GatewayField '
     hook src/renderer/features/servers/components/edit-server-form.tsx '<GatewayField '
     hook src/renderer/features/context-menu/menus/folder-context-menu.tsx '<DeleteFromLibraryAction '
@@ -30,13 +33,13 @@ hooks() {
     return $failed
 }
 lint() {
-    pnpm exec eslint --max-warnings=0 src/renderer/features/download src/main/env.ts \
+    pnpm exec eslint --max-warnings=0 src/renderer/features/{discover,download} src/main/env.ts \
         src/renderer/router/app-router.tsx src/renderer/features/sidebar/components/sidebar-icon.tsx \
         src/renderer/features/settings/components/general/sidebar-reorder.tsx \
         src/renderer/features/servers/components/{add,edit}-server-form.tsx \
         src/renderer/features/context-menu/menus/{folder,song}-context-menu.tsx \
         src/renderer/features/player/audio-player/{web,mpv}-player.tsx &&
-        pnpm exec stylelint 'src/renderer/features/download/**/*.css'
+        pnpm exec stylelint 'src/renderer/features/{discover,download}/**/*.css'
 }
 desktop() {
     pnpm run build:electron || return 1

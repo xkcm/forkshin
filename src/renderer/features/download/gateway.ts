@@ -152,7 +152,13 @@ export type Source = {
 };
 export type Status = {
     disk: { freeBytes: null | number; minFreeBytes: number; ok: boolean };
-    features: { chooseProvider?: boolean; delete?: boolean; review: boolean; tracks: boolean };
+    features: {
+        chooseProvider?: boolean;
+        delete?: boolean;
+        discover?: boolean;
+        review: boolean;
+        tracks: boolean;
+    };
     /** Missing in gateways older than 1.14, like the provider info and the days. */
     minQueryLength?: number;
     providerInfo?: ProviderInfo[];
@@ -235,7 +241,7 @@ export const useGateway = () => {
 };
 export type Gateway = ReturnType<typeof useGateway>;
 
-const key = (gateway: Gateway, ...rest: string[]) => [
+export const gatewayKey = (gateway: Gateway, ...rest: string[]) => [
     'forkshin-gateway',
     gateway.serverId,
     gateway.url,
@@ -246,7 +252,7 @@ export const useGatewayStatus = (gateway: Gateway) =>
     useQuery({
         enabled: gateway.isSupported,
         queryFn: ({ signal }) => gateway.request<Status>('/api/status', { signal }),
-        queryKey: key(gateway, 'status'),
+        queryKey: gatewayKey(gateway, 'status'),
         refetchInterval: 30_000,
         retry: false,
     });
@@ -256,7 +262,7 @@ const useKnownStatus = (gateway: Gateway) =>
     useQuery({
         enabled: gateway.isSupported,
         queryFn: ({ signal }) => gateway.request<Status>('/api/status', { signal }),
-        queryKey: key(gateway, 'status'),
+        queryKey: gatewayKey(gateway, 'status'),
         retry: false,
         staleTime: Infinity,
     }).data;
@@ -272,7 +278,7 @@ export const useSearch = (gateway: Gateway, kind: Kind, query: string) =>
             gateway.request<Hit[]>(`/api/search?${new URLSearchParams({ kind, q: query })}`, {
                 signal,
             }),
-        queryKey: key(gateway, 'search', kind, query),
+        queryKey: gatewayKey(gateway, 'search', kind, query),
         retry: false,
         staleTime: 5 * 60_000,
     });
@@ -281,7 +287,7 @@ export const useEditions = (gateway: Gateway, mbid: string) =>
     useQuery({
         queryFn: ({ signal }) =>
             gateway.request<Edition[]>(`/api/albums/${mbid}/editions`, { signal }),
-        queryKey: key(gateway, 'editions', mbid),
+        queryKey: gatewayKey(gateway, 'editions', mbid),
         retry: false,
         staleTime: Infinity,
     });
@@ -290,7 +296,7 @@ export const useSources = (gateway: Gateway, jobId: string) =>
     useQuery({
         queryFn: ({ signal }) =>
             gateway.request<Source[]>(`/api/jobs/${jobId}/sources`, { signal }),
-        queryKey: key(gateway, 'sources', jobId),
+        queryKey: gatewayKey(gateway, 'sources', jobId),
         retry: false,
         staleTime: 0,
     });
@@ -299,7 +305,7 @@ export const useJobs = (gateway: Gateway) =>
     useQuery({
         enabled: gateway.isSupported,
         queryFn: ({ signal }) => gateway.request<Job[]>('/api/jobs', { signal }),
-        queryKey: key(gateway, 'jobs'),
+        queryKey: gatewayKey(gateway, 'jobs'),
         refetchInterval: ({ state }) => (state.data?.some(isActive) ? 1500 : 15_000),
         retry: false,
     });
@@ -309,7 +315,7 @@ export const useQueue = (gateway: Gateway) =>
     useQuery({
         enabled: gateway.isSupported,
         queryFn: ({ signal }) => gateway.request<QueueItem[]>('/api/queue', { signal }),
-        queryKey: key(gateway, 'queue'),
+        queryKey: gatewayKey(gateway, 'queue'),
         refetchInterval: ({ state }) => (state.data?.length ? 3000 : 15_000),
         retry: false,
     });
@@ -319,7 +325,7 @@ export const useQueueDetails = (gateway: Gateway, name: string) =>
     useQuery({
         queryFn: ({ signal }) =>
             gateway.request<QueueDetails>(`/api/queue/${encodeURIComponent(name)}`, { signal }),
-        queryKey: key(gateway, 'queue-details', name),
+        queryKey: gatewayKey(gateway, 'queue-details', name),
         retry: false,
         staleTime: 60_000,
     });
@@ -347,13 +353,13 @@ export const useQueueImport = (
                       method: 'POST',
                   }),
         onError,
-        onSettled: () => queryClient.invalidateQueries({ queryKey: key(gateway, 'queue') }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: gatewayKey(gateway, 'queue') }),
         onSuccess: () => {
             onSuccess();
             setTimeout(() => {
                 queryClient.invalidateQueries({ queryKey: [gateway.serverId, 'albums'] });
                 queryClient.invalidateQueries({ queryKey: [gateway.serverId, 'songs'] });
-                queryClient.invalidateQueries({ queryKey: key(gateway, 'search') });
+                queryClient.invalidateQueries({ queryKey: gatewayKey(gateway, 'search') });
             }, LIBRARY_SCAN_MS);
         },
     });
@@ -361,11 +367,12 @@ export const useQueueImport = (
 
 export const useJobActions = (gateway: Gateway) => {
     const queryClient = useQueryClient();
-    const onSettled = () => queryClient.invalidateQueries({ queryKey: key(gateway, 'jobs') });
+    const onSettled = () =>
+        queryClient.invalidateQueries({ queryKey: gatewayKey(gateway, 'jobs') });
 
     // Without the job, only a fresh search knows that the music is in the library.
     const onRemoved = () => {
-        queryClient.invalidateQueries({ queryKey: key(gateway, 'search') });
+        queryClient.invalidateQueries({ queryKey: gatewayKey(gateway, 'search') });
         return onSettled();
     };
     const removeJob = (id: string) => gateway.request(`/api/jobs/${id}`, { method: 'DELETE' });

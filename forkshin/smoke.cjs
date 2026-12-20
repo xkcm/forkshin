@@ -1,6 +1,6 @@
 /**
  * Opens the built web app in Electron against a fake server and clicks through the
- * Download page. Catches updates that still compile but break the fork.
+ * Download and Discover pages. Catches updates that still compile but break the fork.
  * Usage: electron forkshin/smoke.cjs [screenshot.png]   (needs `pnpm build:web` first)
  */
 const { app, BrowserWindow } = require('electron');
@@ -47,6 +47,49 @@ let keptTags = null;
 let requested = '';
 const ofJob = { ...waiting, jobId: 'job', name: 'Radiohead - Smoke Album [1a2b3c4d]', title: 'Radiohead - Smoke Album' };
 
+const art = (color) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9" fill="${color}"/></svg>`)}`;
+const item = (kind, title, more) => ({
+    album: null, artist: 'Found Artist', coverUrl: art('teal'), downloadId: null, hasPreview: kind === 'track', kind, lengthSeconds: null,
+    navidromeAlbumId: null, navidromeSongId: null, ref: `any:${title}`, releaseDate: null, title, type: null, ...more,
+});
+const found = item('album', 'Found Album', { downloadId: 'deezer:7', releaseDate: '2026-12-01', type: 'Album' });
+const tracks = [
+    item('track', 'Owned Song', { lengthSeconds: 61, navidromeSongId: 'song-1' }),
+    item('track', 'New Song', { downloadId: 'deezer:8', lengthSeconds: 125 }),
+];
+const discoverSettings = {
+    canEditShared: true,
+    general: [{ enabled: true, fields: [{ key: 'refreshHours', label: 'Refresh every (hours)', max: 168, min: 1, type: 'number', value: 12 }], name: 'general' }],
+    sections: [{ description: 'Newest music.', enabled: true, fields: [{ key: 'singles', label: 'Show singles', type: 'toggle', value: true }], label: 'New releases', name: 'releases' }],
+    sources: ['First', 'Second'].map((label) => ({
+        capabilities: ['album'], description: 'A service.', enabled: true, label, name: label.toLowerCase(), status: null,
+        fields: [{ key: 'token', isSet: true, label: `${label} token`, type: 'secret', value: '' }, { key: 'url', label: `${label} address`, type: 'url', value: 'https://one.example.com' }],
+    })),
+};
+// Five seconds of silence.
+const samples = Buffer.alloc(40_000, 128);
+const wav = Buffer.from('UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=', 'base64');
+wav.writeUInt32LE(36 + samples.length, 4);
+wav.writeUInt32LE(samples.length, 40);
+const sample = `data:audio/wav;base64,${Buffer.concat([wav, samples]).toString('base64')}`;
+let discoverPolls = 0;
+let discoverSaved = null;
+const discover = (route, method, body) => {
+    if (route === '/album') return { album: found, tracks };
+    if (route === '/artist') return { albums: [found], coverUrl: art('navy'), name: 'Found Artist', similar: [item('artist', 'Close Artist')] };
+    if (route === '/preview') return { url: sample };
+    if (route === '/test') return { message: 'no such user', ok: false };
+    if (method === 'PUT') discoverSaved = JSON.parse(body);
+    if (route === '/settings') return discoverSettings;
+    const sections = [
+        { id: 'because-x', items: Array.from({ length: 12 }, (_, i) => item('artist', `Artist ${i + 1}`, { coverUrl: art(`hsl(${i * 30} 50% 40%)`) })), title: 'Because you listen to X' },
+        { id: 'releases', items: [found, item('album', 'Second Album', { navidromeAlbumId: 'album-1', ref: 'any:2' })], title: 'New releases' },
+        { id: 'weekly', items: tracks, title: 'Weekly Exploration' },
+    ];
+    const isBuilding = ++discoverPolls < 3;
+    return { builtAt: null, error: null, isBuilding, problems: [], sections: isBuilding ? [] : sections };
+};
+
 const server = http.createServer((req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
     const send = (body, status = 200) => {
@@ -55,8 +98,15 @@ const server = http.createServer((req, res) => {
     };
     if (pathname.startsWith('/gateway/')) {
         authorization = req.headers.authorization ?? '';
+        const [, discoverRoute] = /\/discover(\/.*)?$/.exec(pathname) ?? [];
+        if (pathname.includes('/api/discover')) {
+            let body = '';
+            req.on('data', (chunk) => (body += chunk));
+            req.on('end', () => send(discover(discoverRoute, req.method, body)));
+            return;
+        }
         if (pathname.endsWith('/status')) {
-            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { chooseProvider: true, delete: true, review: true, tracks: true }, minQueryLength: 2, providerInfo: [{ estimatesSize: false, hasPeers: true, label: 'Soulseek', name: 'slskd' }, { estimatesSize: true, hasPeers: false, label: 'Other Shop', name: 'othershop' }], providers: ['slskd', 'othershop'], trashDays: 7, providerStatus: { slskd: { code: 'session_expired', detail: '401', message: 'slskd: the session is invalid or has expired (401)', ok: false } } });
+            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { chooseProvider: true, delete: true, discover: true, review: true, tracks: true }, minQueryLength: 2, providerInfo: [{ estimatesSize: false, hasPeers: true, label: 'Soulseek', name: 'slskd' }, { estimatesSize: true, hasPeers: false, label: 'Other Shop', name: 'othershop' }], providers: ['slskd', 'othershop'], trashDays: 7, providerStatus: { slskd: { code: 'session_expired', detail: '401', message: 'slskd: the session is invalid or has expired (401)', ok: false } } });
         }
         if (pathname.includes('/library/')) {
             let body = '';
@@ -281,6 +331,59 @@ const run = async () => {
     await js(`${button('Keep the current tags')}.click()`);
     await step('a folder can be imported with its tags', `!${button('Choose album')} && !document.querySelector('main').innerText.includes('Demo #1')`);
     if (keptTags !== 'Demo #1') throw new Error(`kept tags: ${keptTags}`);
+
+    const main = `document.querySelector('main').innerText`;
+    const labelled = (text) => `document.querySelector('main [aria-label="${text}"]')`;
+    const discoverLink = `document.querySelector('#left-sidebar a[href$="#/discover"]')`;
+    await step('sidebar has the Discover item', `${discoverLink}?.innerText.trim() === 'Discover'`);
+    await js(`${discoverLink}.click()`);
+    await step('Discover waits until the gateway has made the page', `${main}.includes('Looking for music for you')`);
+    await step('it shows the sections that the gateway sends', `${main}.includes('Because you listen to X') && ${main}.includes('Weekly Exploration')`);
+    if (screenshot) await capture(screenshot.replace('.png', '-discover.png'));
+    await js(`document.querySelector('main a[aria-label="Found Album"]').click()`);
+    await step('an album opens without downloading it', `${main}.includes('New Song') && ${main}.includes('2:05') && ${button('Download')}`);
+    await step('a song from the library plays in full, another one as a sample', `${labelled('Play Owned Song')} && ${labelled('Preview New Song')}`);
+    if (screenshot) await capture(screenshot.replace('.png', '-discover-album.png'));
+    // As a click of the user: a page may not start sounds by itself.
+    await window.webContents.executeJavaScript(`${labelled('Preview New Song')}.click()`, true);
+    await step('a sample plays', labelled('Stop the preview of New Song'));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await step('it goes on', labelled('Stop the preview of New Song'));
+    await js(`${labelled('Stop the preview of New Song')}.click()`);
+    await step('it can be stopped', labelled('Preview New Song'));
+    requested = '';
+    await js(`${labelled('Download: New Song')}.click()`);
+    await step('one track can be downloaded', `!${labelled('Download: New Song')}?.matches('[data-loading]')`);
+    const deadline = Date.now() + 5000;
+    while (!requested && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
+    if (JSON.parse(requested).mbid !== 'deezer:8') throw new Error(`requested: ${requested}`);
+    job = null;
+    if (screenshot) {
+        window.setContentSize(390, 800);
+        await capture(screenshot.replace('.png', '-discover-album-phone.png'));
+        await js(`location.hash = '#/discover'`);
+        await step('the phone shows Discover', `${main}.includes('Because you listen to X')`);
+        await capture(screenshot.replace('.png', '-discover-phone.png'));
+        await js(`location.hash = '#/discover/artist?artist=Found+Artist'`);
+        await step('the phone shows an artist', `${main}.includes('Similar artists')`);
+        await capture(screenshot.replace('.png', '-discover-artist-phone.png'));
+        await js(`location.hash = '#/discover/settings'`);
+        await step('the phone shows the settings', field('First address'));
+        await capture(screenshot.replace('.png', '-discover-settings-phone.png'));
+        window.setContentSize(1280, 800);
+    }
+    await js(`location.hash = '#/discover/settings'`);
+    await step('the settings are drawn from what the gateway sends', `${field('First token')}?.placeholder.startsWith('Saved') && ${field('Second address')}`);
+    await js(`${labelled('Move Second up')}.click()`);
+    await fill('First address', 'https://two.example.com');
+    if (screenshot) await capture(screenshot.replace('.png', '-discover-settings.png'));
+    await js(`${button('Test')}.click()`);
+    await step('a test says what is wrong', `${main}.includes('no such user')`);
+    const [sent] = [discoverSaved?.sources];
+    if (JSON.stringify(sent?.map(({ name, values }) => [name, values])) !== '[["second",{}],["first",{"url":"https://two.example.com"}]]') {
+        throw new Error(`settings: ${JSON.stringify(discoverSaved)}`);
+    }
+    console.log('ok - only changed settings are sent, in the new order');
 
     await js(`location.hash = '#/library/folders'`);
     const row = `[...document.querySelectorAll('main *')].find((e) => !e.children.length && e.textContent.trim() === 'Old Artist')`;

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { DISCOVER_LABEL_KEY, DISCOVER_SIDEBAR_ID } from '/@/renderer/features/discover/constants';
 import { DOWNLOAD_LABEL_KEY, DOWNLOAD_SIDEBAR_ID } from '/@/renderer/features/download/constants';
 import { DraggableItems } from '/@/renderer/features/settings/components/general/draggable-items';
 import {
@@ -25,6 +26,7 @@ const SIDEBAR_ITEMS: Array<[string, string]> = [
     [SidebarItem.SEARCH, 'page.sidebar.search'],
     [SidebarItem.SETTINGS, 'page.sidebar.settings'],
     [SidebarItem.TRACKS, 'page.sidebar.tracks'],
+    [DISCOVER_SIDEBAR_ID, DISCOVER_LABEL_KEY],
     [DOWNLOAD_SIDEBAR_ID, DOWNLOAD_LABEL_KEY],
 ];
 

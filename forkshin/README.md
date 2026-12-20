@@ -1,6 +1,6 @@
 # Forkshin
 
-Feishin with a Download page. The page talks to `music-gateway`, a separate project.
+Feishin with a Download and a Discover page. They talk to `music-gateway`, a separate project.
 Like Feishin, it is licensed under GPL-3.0: anyone who gets the app must be able to get this source.
 
 ## Updating Feishin
@@ -9,22 +9,22 @@ Like Feishin, it is licensed under GPL-3.0: anyone who gets the app must be able
     forkshin/package.sh         # builds the app into dist/forkshin
 
 `sync.sh` merges the release on a separate branch, then runs `check.sh`: types, lint, both
-builds, the hooks below, and a click-through of the Download page in the real app. The
+builds, the hooks below, and a click-through of both pages in the real app. The
 `forkshin` branch moves only when all of it passes, so a bad update never replaces a working one.
 
 ## Rules that keep updates easy
 
-- Own code lives in `src/renderer/features/download` and `forkshin/`. Upstream has neither.
-- The module imports Feishin's internals only through `features/download/host.ts` (plus `i18n`, and
+- Own code lives in `src/renderer/features/download`, `src/renderer/features/discover` and `forkshin/`. Upstream has none of them.
+- The modules import Feishin's internals only through `features/download/host.ts` (plus `i18n`, and
   `gateway.ts`, `gateway-url.ts`, `gateway-field.tsx` and `delete-action.tsx`, which Feishin's own forms and menus load).
   When upstream moves something, fix it there.
 - These are the only changes in upstream files. Keep them this small:
 
 | File | Change |
 |---|---|
-| `src/renderer/router/app-router.tsx` | `{downloadRoute}` among the routes |
-| `src/renderer/features/sidebar/components/sidebar-icon.tsx` | icon of the item |
-| `src/renderer/features/settings/components/general/sidebar-reorder.tsx` | item can be hidden and moved |
+| `src/renderer/router/app-router.tsx` | `{downloadRoute}` and `{discoverRoute}` among the routes |
+| `src/renderer/features/sidebar/components/sidebar-icon.tsx` | icons of the two items |
+| `src/renderer/features/settings/components/general/sidebar-reorder.tsx` | the items can be hidden and moved |
 | `src/renderer/features/servers/components/{add,edit}-server-form.tsx` | `<GatewayField>` with the gateway address |
 | `src/renderer/features/context-menu/menus/{folder,song}-context-menu.tsx` | `<DeleteFromLibraryAction>`, visible only in the Folders view |
 | `src/renderer/features/player/audio-player/{web,mpv}-player.tsx` | stop cuts the sound at once, only pause fades out |
@@ -34,10 +34,12 @@ builds, the hooks below, and a click-through of the Download page in the real ap
 | `settings.js.template`, `Dockerfile`, `src/renderer/global.d.ts` | `MUSIC_GATEWAY_URL` of the web version |
 
 - Never change the version or migrations in `settings.store.ts`: upstream's next migration would
-  then be skipped. `register-sidebar-item.ts` adds the sidebar item at startup instead.
-- Never add texts to `src/i18n/locales`; they are in `features/download/locales.ts`.
+  then be skipped. `register-sidebar-item.ts` adds the sidebar items at startup instead.
+- Never add texts to `src/i18n/locales`; they are in `locales.ts` of each module.
 - All texts are in English, whatever the language of the app. What a provider is called and how it works comes from the
   gateway (`providerInfo` in `/api/status`); do not name providers in the code.
+- Discover knows no music service either. Sections, their titles, sources and the fields of their settings come from the
+  gateway, and the app draws them by type. A new service needs a change only there.
 - The auto-updater stays off, because it downloads the original Feishin over this app.
 - `electron-builder.yml` here gives the app its own name, id and settings folder, so it can be
   installed next to the original.
@@ -52,6 +54,13 @@ again after `forkshin/sync.sh` to update; settings stay.
 
 Kept in `~/.config/Forkshin`, separate from Feishin's `~/.config/feishin`. To start with the servers
 and settings from Feishin, close both apps and run `forkshin/import-settings.sh`.
+
+## Discover
+
+Music that is not in the library: similar artists, albums, new releases and playlists, with what the gateway knows about
+them. A song from the library plays in full, any other as a short sample, outside the play queue. Behind the gear: which
+services are used and in what order, their addresses and keys, and what is on the page. The gateway keeps these settings,
+so they are the same on every device.
 
 ## Gateway address
 
