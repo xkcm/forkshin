@@ -315,7 +315,19 @@ const run = async () => {
     await js(`${inDialog('Use Soulseek')}.click()`);
     await js(`${dialog}.querySelector('[aria-label^="Move Catalog Two"]').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowUp' }))`);
     await sent('the order can be changed', { catalogs: [{ name: 'two' }, { name: 'one' }] });
-    await js(`${inDialog('Options of Other Shop')}.click()`);
+    // The drawn height of a text differs from its own one when the row is stretched.
+    const stretched = await js(`new Promise((resolve) => {
+        const texts = [...${dialog}.querySelectorAll('[data-off]')];
+        let worst = 0;
+        const start = performance.now();
+        const look = () => {
+            for (const x of texts) worst = Math.max(worst, Math.abs(x.getBoundingClientRect().height / x.offsetHeight - 1));
+            if (performance.now() - start < 600) requestAnimationFrame(look); else resolve(worst);
+        };
+        ${inDialog('Options of Other Shop')}.click();
+        look();
+    })`);
+    if (stretched > 0.05) throw new Error(`opening the options stretches the rows: ${stretched}`);
     await step('a provider has its own fields', `${inDialog('Session')}?.placeholder.startsWith('Saved')`);
     if (screenshot) await capture(screenshot.replace('.png', '-settings-download.png'));
     await type(inDialog('Session'), 'new-session');

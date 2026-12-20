@@ -36,7 +36,11 @@
 }
 
 /* Else a finger would scroll the page instead. */
-.handle {
+.row .handle {
+    flex-shrink: 0;
+    width: 1.5rem;
+    min-width: 1.5rem;
+    padding: 0;
     touch-action: none;
     cursor: grab;
 }
@@ -63,7 +67,12 @@
     display: flex;
     flex-direction: column;
     gap: var(--theme-spacing-md);
-    padding: var(--theme-spacing-xs) 0 var(--theme-spacing-lg) var(--theme-spacing-xl);
+    padding: var(--theme-spacing-xs) 0 var(--theme-spacing-lg);
+}
+
+/* Under the name, not under the handle. */
+.options[data-indented='true'] {
+    padding-left: calc(1.5rem + var(--theme-spacing-sm));
 }
 
 .field {

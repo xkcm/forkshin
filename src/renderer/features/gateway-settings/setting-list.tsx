@@ -32,7 +32,12 @@ export const Fields = ({ canEditShared, fields, onChange }: FieldsProps) => {
             ))}
             {advanced.length > 0 && !isOpen && (
                 <div>
-                    <Button onClick={() => setIsOpen(true)} size="compact-xs" variant="subtle">
+                    <Button
+                        onClick={() => setIsOpen(true)}
+                        p={0}
+                        size="compact-xs"
+                        variant="subtle"
+                    >
                         {t('forkshin.settings.advanced')}
                     </Button>
                 </div>
@@ -44,6 +49,8 @@ export const Fields = ({ canEditShared, fields, onChange }: FieldsProps) => {
 interface SettingRowProps {
     canEditShared: boolean;
     canMove: boolean;
+    /** One of the rows is being dragged. */
+    isSorting: boolean;
     isTesting: boolean;
     onChange: (change: { enabled?: boolean; values?: Record<string, Value> }) => void;
     onDrop: () => void;
@@ -55,6 +62,7 @@ interface SettingRowProps {
 const SettingRow = ({
     canEditShared,
     canMove,
+    isSorting,
     isTesting,
     onChange,
     onDrop,
@@ -82,7 +90,10 @@ const SettingRow = ({
             className={styles.item}
             dragControls={controls}
             dragListener={false}
+            // Anything else would stretch the row while its options open.
+            layout="position"
             onDragEnd={onDrop}
+            transition={{ layout: { duration: isSorting ? 0.2 : 0 } }}
             value={name}
         >
             <div className={styles.row}>
@@ -128,7 +139,7 @@ const SettingRow = ({
                 />
             </div>
             {isOpen && (
-                <div className={styles.options}>
+                <div className={styles.options} data-indented={canMove}>
                     <Fields
                         canEditShared={canEditShared}
                         fields={fields}
@@ -219,6 +230,7 @@ export const SettingList = ({
                             <SettingRow
                                 canEditShared={canEditShared}
                                 canMove={canEditShared && settings.length > 1}
+                                isSorting={Boolean(dragged)}
                                 isTesting={testing === name}
                                 key={name}
                                 onChange={(change) => onChange({ [group]: [{ name, ...change }] })}
