@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { Gateway, GatewayError, gatewayKey } from '../download/gateway';
+import { Gateway, GatewayError, gatewayKey, RETRY_MS } from '../download/gateway';
 
 export type DiscoverItem = {
     album: null | string;
@@ -65,7 +65,8 @@ export const useDiscover = (gateway: Gateway, isEnabled = true) =>
         enabled: gateway.isSupported && isEnabled,
         queryFn: ({ signal }) => gateway.request<DiscoverPage>('/api/discover', { signal }),
         queryKey: key(gateway, 'page'),
-        refetchInterval: ({ state }) => (state.data?.isBuilding ? 1500 : 5 * 60_000),
+        refetchInterval: ({ state }) =>
+            state.error ? RETRY_MS : state.data?.isBuilding ? 1500 : 5 * 60_000,
         retry: false,
     });
 
@@ -80,7 +81,8 @@ export const useRefreshDiscover = (gateway: Gateway) => {
 
 const DETAILS = {
     // So that what was downloaded in the meantime shows up.
-    refetchInterval: 60_000,
+    refetchInterval: ({ state }: { state: { error: Error | null } }) =>
+        state.error instanceof GatewayError && state.error.code === 'down' ? RETRY_MS : 60_000,
     retry: false,
 } as const;
 

@@ -171,6 +171,9 @@ export type Status = {
     trashDays?: null | number;
 };
 
+/** How soon to ask again after an error: the page gets well by itself when the gateway is back. */
+export const RETRY_MS = 5000;
+
 const IDLE = ['choosing', 'failed', 'needs_review', 'not_found', 'ready'];
 
 /** The gateway is working on it; nothing to do for the user. */
@@ -214,7 +217,13 @@ export const useGateway = () => {
             try {
                 body = text ? JSON.parse(text) : undefined;
             } catch {
-                throw new GatewayError(response.status || 502, 'invalid response');
+                // The gateway always sends JSON, so this is from something else: the proxy in front
+                // of it while it is down, or another server when the address is wrong.
+                throw new GatewayError(
+                    response.status,
+                    `HTTP ${response.status}`,
+                    response.ok ? 'wrong_address' : 'down',
+                );
             }
             if (!response.ok) {
                 throw new GatewayError(
@@ -253,7 +262,7 @@ export const useGatewayStatus = (gateway: Gateway) =>
         enabled: gateway.isSupported,
         queryFn: ({ signal }) => gateway.request<Status>('/api/status', { signal }),
         queryKey: gatewayKey(gateway, 'status'),
-        refetchInterval: 30_000,
+        refetchInterval: ({ state }) => (state.error ? RETRY_MS : 30_000),
         retry: false,
     });
 
@@ -306,7 +315,8 @@ export const useJobs = (gateway: Gateway) =>
         enabled: gateway.isSupported,
         queryFn: ({ signal }) => gateway.request<Job[]>('/api/jobs', { signal }),
         queryKey: gatewayKey(gateway, 'jobs'),
-        refetchInterval: ({ state }) => (state.data?.some(isActive) ? 1500 : 15_000),
+        refetchInterval: ({ state }) =>
+            state.error ? RETRY_MS : state.data?.some(isActive) ? 1500 : 15_000,
         retry: false,
     });
 

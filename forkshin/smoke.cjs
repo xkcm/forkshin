@@ -72,6 +72,7 @@ const wav = Buffer.from('UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQA
 wav.writeUInt32LE(36 + samples.length, 4);
 wav.writeUInt32LE(samples.length, 40);
 const sample = `data:audio/wav;base64,${Buffer.concat([wav, samples]).toString('base64')}`;
+let isDown = false;
 let discoverPolls = 0;
 let discoverSaved = null;
 const discover = (route, method, body) => {
@@ -98,6 +99,7 @@ const server = http.createServer((req, res) => {
     };
     if (pathname.startsWith('/gateway/')) {
         authorization = req.headers.authorization ?? '';
+        if (isDown) return res.writeHead(502, { 'Content-Type': 'text/plain' }).end('Bad Gateway');
         const [, discoverRoute] = /\/discover(\/.*)?$/.exec(pathname) ?? [];
         if (pathname.includes('/api/discover')) {
             let body = '';
@@ -198,7 +200,7 @@ const run = async () => {
     });
     const js = (code) => window.webContents.executeJavaScript(code);
     const step = async (name, expression) => {
-        const deadline = Date.now() + 20_000;
+        const deadline = Date.now() + 35_000;
         while (!(await js(`Boolean(${expression})`).catch(() => false))) {
             if (Date.now() > deadline) {
                 const text = await js('document.body.innerText.slice(0, 1500)');
@@ -302,6 +304,14 @@ const run = async () => {
     await step('the list can be cleared', button('Clear list'));
     await js(`${button('Clear list')}.click()`);
     await step('the cleared list is empty', `document.querySelector('main').innerText.includes('Finished downloads will appear here')`);
+
+    isDown = true;
+    await step('it says when the gateway is down', `document.querySelector('main').innerText.includes('is not running or is just restarting (HTTP 502)')`);
+    await new Promise((resolve) => setTimeout(resolve, 6000));
+    if (screenshot) await capture(screenshot.replace('.png', '-down.png'));
+    await step('nothing else pops up', `document.body.innerText.match(/HTTP 502/g)?.length === 1`);
+    isDown = false;
+    await step('it gets well by itself', `!document.body.innerText.includes('HTTP 502')`);
 
     await step('the Queue tab counts what waits', `${tab('Queue')}?.innerText.includes('3')`);
     await js(`${tab('Queue')}.click()`);

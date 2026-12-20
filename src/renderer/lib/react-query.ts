@@ -12,7 +12,8 @@ import { toast } from '/@/shared/components/toast/toast';
 
 const queryCache = new QueryCache({
     onError: (error: any, query) => {
-        if (query.state.data !== undefined) {
+        // The pages of music-gateway show their errors themselves.
+        if (query.state.data !== undefined && query.queryKey[0] !== 'forkshin-gateway') {
             console.error(error);
             toast.show({ message: `${error.message}`, type: 'error' });
         }

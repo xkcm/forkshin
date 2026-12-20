@@ -52,9 +52,12 @@ const en = {
         results: 'Search for an artist and title to find music to download.',
     },
     error: {
+        down: 'music-gateway is not running or is just restarting (HTTP {{status}}). Trying again every few seconds.',
         generic: 'music-gateway returned an error: {{message}}',
         unauthorized: 'Navidrome rejected your login. Sign in to the server again.',
-        unreachable: 'Cannot reach music-gateway at {{url}}.',
+        unreachable:
+            'Cannot reach music-gateway at {{url}}. Check your connection and the address. Trying again every few seconds.',
+        wrongAddress: 'There is something else than music-gateway at {{url}}. Check the address.',
     },
     files: '{{done}}/{{total}} files',
     gatewayUrl: 'music-gateway address',
