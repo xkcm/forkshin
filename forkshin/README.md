@@ -28,6 +28,8 @@ builds, the hooks below, and a click-through of the Download page in the real ap
 | `src/renderer/features/servers/components/{add,edit}-server-form.tsx` | `<GatewayField>` with the gateway address |
 | `src/renderer/features/context-menu/menus/{folder,song}-context-menu.tsx` | `<DeleteFromLibraryAction>`, visible only in the Folders view |
 | `src/renderer/features/player/audio-player/{web,mpv}-player.tsx` | stop cuts the sound at once, only pause fades out |
+| `src/renderer/features/player/components/audio-players.tsx` | a tap on a phone wakes the sound |
+| `src/renderer/themes/use-app-theme.ts`, `src/renderer/index.html`, `web.vite.config.ts` | the bars of a phone have the color of the theme |
 | `src/main/env.ts` | auto-updates always off |
 | `settings.js.template`, `Dockerfile`, `src/renderer/global.d.ts` | `MUSIC_GATEWAY_URL` of the web version |
 

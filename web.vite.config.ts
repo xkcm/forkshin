@@ -79,7 +79,7 @@ export default defineConfig({
             filename: 'assets/sw.js',
             injectRegister: 'inline',
             manifest: {
-                background_color: '#FFDCB5',
+                background_color: '#0c0c0c',
                 display: 'standalone',
                 icons: [
                     {
@@ -127,7 +127,7 @@ export default defineConfig({
                 ],
                 short_name: 'Feishin',
                 start_url: '/',
-                theme_color: '#1E003D',
+                theme_color: '#0c0c0c',
             },
             manifestFilename: 'assets/manifest.webmanifest',
             outDir: path.resolve(__dirname, './out/web/'),

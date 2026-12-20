@@ -281,6 +281,13 @@ export const useAppTheme = (overrideTheme?: AppTheme) => {
         }
     }, [colorVars, selectedTheme, themeVars]);
 
+    // Phones paint the bars around the page with this color.
+    const backgroundColor = appTheme.colors?.background;
+    useEffect(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta && backgroundColor) meta.setAttribute('content', String(backgroundColor));
+    }, [backgroundColor]);
+
     const mantineTheme = useMemo(
         () => createMantineTheme(appTheme as AppThemeConfiguration),
         [appTheme],

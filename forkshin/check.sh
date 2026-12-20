@@ -17,6 +17,10 @@ hooks() {
     hook src/renderer/features/context-menu/menus/song-context-menu.tsx '<DeleteFromLibraryAction '
     hook src/renderer/features/player/audio-player/web-player.tsx 'audioFadeOnStatusChange && !isStopped'
     hook src/renderer/features/player/audio-player/mpv-player.tsx 'audioFadeOnStatusChange && !isStopped'
+    hook src/renderer/features/player/components/audio-players.tsx "'pointerdown', 'pointerup', 'keydown'"
+    hook src/renderer/themes/use-app-theme.ts 'meta[name="theme-color"]'
+    hook src/renderer/index.html '<meta name="theme-color"'
+    hook web.vite.config.ts "theme_color: '#0c0c0c'"
     hook src/main/env.ts 'return true;'
     hook settings.js.template 'window.MUSIC_GATEWAY_URL'
     hook Dockerfile 'MUSIC_GATEWAY_URL=""'
