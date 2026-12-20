@@ -97,7 +97,10 @@ let isDown = false;
 let discoverPolls = 0;
 const discover = (route, body) => {
     if (route === '/album') return { album: found, tracks };
-    if (route === '/artist') return { albums: [found], coverUrl: art('navy'), name: 'Found Artist', similar: [item('artist', 'Close Artist')] };
+    if (route === '/rating') return { rating: { label: 'Judge', url: 'https://example.com', value: 4.5, votes: 90 } };
+    if (route === '/artist/ratings') return { ratings: { 'any:2': { url: null, value: 3.2, votes: 5 } } };
+    if (route === '/artist/top') return { albums: [found], label: 'Counter', tracks: Array.from({ length: 8 }, (_, i) => ({ ...tracks[1], plays: 3_890_683 - i * 4e5, ref: `top:${i}`, title: `Hit ${i + 1}` })) };
+    if (route === '/artist') return { albums: [found, item('album', 'Żółty EP', { ref: 'any:2', type: 'EP' }), item('album', 'Lone Single', { ref: 'any:3', type: 'Single' }), item('album', 'Second Album', { navidromeAlbumId: 'album-1', ref: 'any:4' })], coverUrl: art('navy'), name: 'Found Artist', similar: [item('artist', 'Close Artist')] };
     if (route === '/preview') return { url: sample };
     if (route === '/test') {
         settings.discover.sources.find((x) => x.name === JSON.parse(body).name).status = { message: 'no such user', ok: false };
@@ -139,7 +142,7 @@ const server = http.createServer((req, res) => {
             return;
         }
         if (pathname.endsWith('/status')) {
-            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { chooseProvider: true, delete: true, discover: true, downloadSettings: true, review: true, tracks: true }, minQueryLength: 2, providerInfo: [{ estimatesSize: false, hasPeers: true, label: 'Soulseek', name: 'slskd' }, { estimatesSize: true, hasPeers: false, label: 'Other Shop', name: 'othershop' }], providers: ['slskd', 'othershop'], trashDays: 7, providerStatus: { slskd: { code: 'session_expired', detail: '401', message: 'slskd: the session is invalid or has expired (401)', ok: false } } });
+            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { chooseProvider: true, delete: true, discover: true, downloadSettings: true, rankings: true, review: true, tracks: true }, minQueryLength: 2, providerInfo: [{ estimatesSize: false, hasPeers: true, label: 'Soulseek', name: 'slskd' }, { estimatesSize: true, hasPeers: false, label: 'Other Shop', name: 'othershop' }], providers: ['slskd', 'othershop'], trashDays: 7, providerStatus: { slskd: { code: 'session_expired', detail: '401', message: 'slskd: the session is invalid or has expired (401)', ok: false } } });
         }
         if (pathname.includes('/library/')) {
             let body = '';
@@ -212,6 +215,11 @@ const server = http.createServer((req, res) => {
     }
     if (pathname === '/auth/login') {
         return send({ id: 'user', isAdmin: true, name: 'żółw', subsonicSalt: 'salt', subsonicToken: 'token', token: 'token', username: 'żółw' });
+    }
+    const artist = { albumCount: 1, genres: [], id: 'artist-1', name: 'Old Artist', size: 1, songCount: 1, stats: {} };
+    if (pathname === '/api/artist/artist-1') return send(artist);
+    if (pathname === '/api/album/album-1') {
+        return send({ albumArtist: 'Old Artist', albumArtistId: 'artist-1', artist: 'Old Artist', createdAt: '2020-01-01T00:00:00Z', duration: 100, genres: [], id: 'album-1', maxYear: 2020, minYear: 2020, name: 'Second Album', size: 1, songCount: 1, updatedAt: '2020-01-01T00:00:00Z' });
     }
     if (pathname.startsWith('/api/') || pathname.startsWith('/auth/')) return send([]);
     const file = path.join(WEB, pathname === '/' ? 'index.html' : path.normalize(pathname));
@@ -419,6 +427,7 @@ const run = async () => {
     if (screenshot) await capture(screenshot.replace('.png', '-discover.png'));
     await js(`document.querySelector('main a[aria-label="Found Album"]').click()`);
     await step('an album opens without downloading it', `${main}.includes('New Song') && ${main}.includes('2:05') && ${button('Download')}`);
+    await step('it has a rating', `${main}.includes('Judge, 90 votes')`);
     await step('a song from the library plays in full, another one as a sample', `${labelled('Play Owned Song')} && ${labelled('Preview New Song')}`);
     if (screenshot) await capture(screenshot.replace('.png', '-discover-album.png'));
     // As a click of the user: a page may not start sounds by itself.
@@ -446,6 +455,25 @@ const run = async () => {
         await capture(screenshot.replace('.png', '-discover-artist-phone.png'));
         window.setContentSize(1280, 800);
     }
+    await js(`location.hash = '#/discover/artist?artist=Found+Artist'`);
+    await step('an artist has the most popular tracks, with their plays', `${main}.includes('Hit 5') && !${main}.includes('Hit 6') && ${main}.includes('3.9M plays')`);
+    await step('and all releases, with ratings', `${main}.includes('Żółty EP') && ${main}.includes('Lone Single') && ${main}.includes('3.2')`);
+    if (screenshot) await capture(screenshot.replace('.png', '-discover-artist.png'));
+    await js(`[...document.querySelectorAll('main label')].find((x) => x.innerText === 'EPs').click()`);
+    await step('a type can be chosen', `${main}.includes('Żółty EP') && !${main}.includes('Lone Single')`);
+    await js(`[...document.querySelectorAll('main label')].find((x) => x.innerText === 'All').click()`);
+    await js(`${labelled('Search releases')}.focus()`);
+    await window.webContents.insertText('zolty');
+    await step('or a title searched', `${main}.includes('Żółty EP') && !${main}.includes('Lone Single')`);
+    await js(`location.hash = '#/library/album-artists/artist-1'`);
+    await step('an artist in the library gets the same, without what is there', `${main}.includes('Old Artist') && ${main}.includes('Hit 5') && ${main}.includes('Not in your library') && ${main}.includes('Lone Single') && !${main}.includes('Second Album')`);
+    if (screenshot) {
+        await js(`document.querySelector('[data-discover]').scrollIntoView()`);
+        await capture(screenshot.replace('.png', '-library-artist.png'));
+    }
+    await js(`location.hash = '#/library/albums/album-1'`);
+    await step('an album in the library has a rating', `${main}.includes('Second Album') && ${main}.includes('Judge, 90 votes')`);
+    if (screenshot) await capture(screenshot.replace('.png', '-library-album.png'));
     await js(`location.hash = '#/discover'`);
     await step('Discover has a way to its settings', labelled('Discover settings'));
     await js(`${labelled('Discover settings')}.click()`);

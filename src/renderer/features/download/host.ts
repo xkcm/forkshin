@@ -2,11 +2,16 @@
  * Everything the Download and Discover modules use from Feishin. When an upstream update moves or
  * renames something, this is the only file of theirs that needs a fix.
  */
+export { NativeScrollArea } from '/@/renderer/components/native-scroll-area/native-scroll-area';
 export { PageHeader } from '/@/renderer/components/page-header/page-header';
 export { usePlayer } from '/@/renderer/features/player/context/player-context';
 export { AnimatedPage } from '/@/renderer/features/shared/components/animated-page';
+export { LibraryBackgroundOverlay } from '/@/renderer/features/shared/components/library-background-overlay';
+export { LibraryContainer } from '/@/renderer/features/shared/components/library-container';
+export { LibraryHeader } from '/@/renderer/features/shared/components/library-header';
 export { LibraryHeaderBar } from '/@/renderer/features/shared/components/library-header-bar';
 export { PageErrorBoundary } from '/@/renderer/features/shared/components/page-error-boundary';
+export { useFastAverageColor } from '/@/renderer/hooks';
 export { AppRoute } from '/@/renderer/router/routes';
 export {
     subscribePlayerStatus,

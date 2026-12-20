@@ -1,33 +1,52 @@
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { generatePath, Navigate, useSearchParams } from 'react-router';
 
 import { Gateway } from '../../download/gateway';
-import { TextTitle } from '../../download/host';
+import { AppRoute, Text } from '../../download/host';
 import { useArtist } from '../api';
-import { Cover } from './cover';
-import styles from './discover.module.css';
-import { ItemCard } from './item-card';
+import { DetailPage } from './detail-page';
 import { ItemRow } from './item-row';
-import { DiscoverFrame, Page } from './page';
+import { MostPlayed } from './most-played';
+import { DiscoverFrame } from './page';
+import { Releases } from './releases';
 
 const ArtistPage = ({ gateway, query }: { gateway: Gateway; query: string }) => {
     const { t } = useTranslation();
     const { data, error, isLoading } = useArtist(gateway, query);
 
+    if (data?.navidromeArtistId) {
+        const albumArtistId = data.navidromeArtistId;
+        return (
+            <Navigate
+                replace
+                to={generatePath(AppRoute.LIBRARY_ALBUM_ARTISTS_DETAIL, { albumArtistId })}
+            />
+        );
+    }
     return (
-        <Page error={error} gateway={gateway} hasBack isLoading={isLoading}>
+        <DetailPage
+            coverUrl={data?.coverUrl}
+            error={error}
+            gateway={gateway}
+            header={
+                <Text>{t('forkshin.discover.releaseCount', { count: data?.albums.length })}</Text>
+            }
+            isLoading={isLoading}
+            kind="artist"
+            title={data?.name}
+            type={t('forkshin.discover.artist')}
+        >
             {data && (
                 <>
-                    <div className={styles.hero}>
-                        <div className={styles.heroCover}>
-                            <Cover kind="artist" url={data.coverUrl} />
-                        </div>
-                        <div className={styles.heroMeta}>
-                            <TextTitle fw={800} order={1}>
-                                {data.name}
-                            </TextTitle>
-                        </div>
-                    </div>
+                    <MostPlayed gateway={gateway} query={query} />
+                    {data.albums.length > 0 && (
+                        <Releases
+                            gateway={gateway}
+                            items={data.albums}
+                            query={query}
+                            title={t('forkshin.discover.releases')}
+                        />
+                    )}
                     {data.similar.length > 0 && (
                         <ItemRow
                             gateway={gateway}
@@ -38,24 +57,9 @@ const ArtistPage = ({ gateway, query }: { gateway: Gateway; query: string }) => 
                             }}
                         />
                     )}
-                    <section className={styles.section}>
-                        <TextTitle fw={700} order={3}>
-                            {t('forkshin.discover.albums')}
-                        </TextTitle>
-                        <div className={styles.grid}>
-                            {data.albums.map((item) => (
-                                <ItemCard
-                                    gateway={gateway}
-                                    item={item}
-                                    key={item.ref}
-                                    list={data.albums}
-                                />
-                            ))}
-                        </div>
-                    </section>
                 </>
             )}
-        </Page>
+        </DetailPage>
     );
 };
 

@@ -9,6 +9,7 @@ import { queryKeys } from '/@/renderer/api/query-keys';
 import { albumQueries } from '/@/renderer/features/albums/api/album-api';
 import { JoinedArtists } from '/@/renderer/features/albums/components/joined-artists';
 import { ContextMenuController } from '/@/renderer/features/context-menu/context-menu-controller';
+import { AlbumExtras } from '/@/renderer/features/discover/library-extras';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import {
     LibraryHeader,
@@ -280,6 +281,10 @@ export const AlbumDetailHeader = forwardRef<HTMLDivElement>((_props, ref) => {
                             artists={detailQuery?.data?.albumArtists || []}
                         />
                     </Group>
+                    <AlbumExtras
+                        artist={detailQuery?.data?.albumArtistName}
+                        title={detailQuery?.data?.name}
+                    />
                     <LibraryHeaderMenu
                         favorite={detailQuery?.data?.userFavorite}
                         onAlbumRadio={handleAlbumRadio}

@@ -11,10 +11,15 @@ import { Fields, SettingList } from './setting-list';
 
 /** The lists of each page. Their names are the groups of the gateway. */
 const GROUPS: Record<Area, { canTest?: boolean; name: string }[]> = {
-    discover: [{ canTest: true, name: 'sources' }, { name: 'sections' }],
+    discover: [
+        { canTest: true, name: 'sources' },
+        { name: 'sections' },
+        { name: 'rankings' },
+        { name: 'ratings' },
+    ],
     download: [{ name: 'catalogs' }, { name: 'providers' }],
 };
-const HAS_HELP = ['catalogs', 'providers', 'sources'];
+const HAS_HELP = ['catalogs', 'providers', 'rankings', 'ratings', 'sources'];
 const FEATURES: Record<Area, keyof Status['features']> = {
     discover: 'discover',
     download: 'downloadSettings',
@@ -59,19 +64,23 @@ const Lists = ({ area, gateway }: { area: Area; gateway: Gateway }) => {
     return (
         <>
             {!canEditShared && <Notice>{t('forkshin.settings.readOnly')}</Notice>}
-            {GROUPS[area].map(({ canTest, name }) => (
-                <SettingList
-                    canEditShared={canEditShared}
-                    group={name}
-                    help={HAS_HELP.includes(name) ? t(`forkshin.settings.${name}Help`) : undefined}
-                    key={name}
-                    onChange={change}
-                    onTest={canTest ? (source) => test.mutate(source, { onError }) : undefined}
-                    settings={groupOf(settings.data, name)}
-                    testing={test.isPending ? test.variables : undefined}
-                    title={t(`forkshin.settings.${name}`)}
-                />
-            ))}
+            {GROUPS[area]
+                .filter(({ name }) => groupOf(settings.data, name).length)
+                .map(({ canTest, name }) => (
+                    <SettingList
+                        canEditShared={canEditShared}
+                        group={name}
+                        help={
+                            HAS_HELP.includes(name) ? t(`forkshin.settings.${name}Help`) : undefined
+                        }
+                        key={name}
+                        onChange={change}
+                        onTest={canTest ? (source) => test.mutate(source, { onError }) : undefined}
+                        settings={groupOf(settings.data, name)}
+                        testing={test.isPending ? test.variables : undefined}
+                        title={t(`forkshin.settings.${name}`)}
+                    />
+                ))}
             {groupOf(settings.data, 'general').map(({ fields, name }) => (
                 <section className={styles.section} key={name}>
                     <TextTitle fw={600} order={4}>

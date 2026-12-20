@@ -199,7 +199,7 @@ export const SettingList = ({
                 <TextTitle fw={600} order={4}>
                     {title}
                 </TextTitle>
-                {help && settings.length > 1 && (
+                {help && (
                     <Text isMuted size="sm">
                         {help}
                     </Text>

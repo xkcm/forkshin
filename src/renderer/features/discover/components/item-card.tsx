@@ -1,19 +1,29 @@
 import { generatePath, Link } from 'react-router';
 
 import { Gateway } from '../../download/gateway';
-import { AppRoute, Text } from '../../download/host';
-import { DiscoverItem, toQuery } from '../api';
+import { AppRoute, Icon, Text } from '../../download/host';
+import { DiscoverItem, Rating, toQuery } from '../api';
 import { DISCOVER_ROUTE } from '../constants';
 import { Cover } from './cover';
 import styles from './discover.module.css';
 import { PlayItem } from './play-item';
 
+export const artistLink = ({
+    artist,
+    navidromeArtistId,
+    ref,
+}: Pick<DiscoverItem, 'artist' | 'navidromeArtistId'> & { ref?: string }) =>
+    navidromeArtistId
+        ? generatePath(AppRoute.LIBRARY_ALBUM_ARTISTS_DETAIL, { albumArtistId: navidromeArtistId })
+        : `${DISCOVER_ROUTE}/artist?${toQuery({ artist, ref })}`;
+
 /** Where an item leads: to the library when it is there, else to its page here. */
-export const linkOf = ({ album, artist, kind, navidromeAlbumId, ref, title }: DiscoverItem) => {
+export const linkOf = (item: DiscoverItem) => {
+    const { album, artist, kind, navidromeAlbumId, ref, title } = item;
     if (navidromeAlbumId) {
         return generatePath(AppRoute.LIBRARY_ALBUMS_DETAIL, { albumId: navidromeAlbumId });
     }
-    if (kind === 'artist') return `${DISCOVER_ROUTE}/artist?${toQuery({ artist, ref })}`;
+    if (kind === 'artist') return artistLink(item);
     if (kind === 'album') return `${DISCOVER_ROUTE}/album?${toQuery({ artist, ref, title })}`;
     return album ? `${DISCOVER_ROUTE}/album?${toQuery({ artist, title: album })}` : null;
 };
@@ -22,9 +32,10 @@ interface ItemCardProps {
     gateway: Gateway;
     item: DiscoverItem;
     list: DiscoverItem[];
+    rating?: Rating;
 }
 
-export const ItemCard = ({ gateway, item, list }: ItemCardProps) => {
+export const ItemCard = ({ gateway, item, list, rating }: ItemCardProps) => {
     const { artist, coverUrl, kind, releaseDate, title, type } = item;
     const link = linkOf(item);
     const cover = <Cover kind={kind} url={coverUrl} />;
@@ -49,15 +60,22 @@ export const ItemCard = ({ gateway, item, list }: ItemCardProps) => {
                 <Text isMuted overflow="hidden" size="sm">
                     <Link
                         className={styles.link}
-                        to={`${DISCOVER_ROUTE}/artist?${toQuery({ artist })}`}
+                        // Without the ref, which is the one of the album.
+                        to={artistLink({ artist, navidromeArtistId: item.navidromeArtistId })}
                     >
                         {artist}
                     </Link>
                 </Text>
             )}
-            {details && (
-                <Text isMuted overflow="hidden" size="xs">
-                    {details}
+            {(details || rating) && (
+                <Text className={styles.rating} isMuted size="xs">
+                    {details && <span>{details}</span>}
+                    {rating && (
+                        <>
+                            <Icon fill="warn" icon="star" size="xs" />
+                            <span>{rating.value.toFixed(1)}</span>
+                        </>
+                    )}
                 </Text>
             )}
         </div>

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { Gateway, GatewayError, gatewayKey, RETRY_MS } from '../download/gateway';
+import { Gateway, GatewayError, gatewayKey, RETRY_MS, useGatewayStatus } from '../download/gateway';
 
 export type DiscoverItem = {
     album: null | string;
@@ -12,7 +12,10 @@ export type DiscoverItem = {
     kind: 'album' | 'artist' | 'track';
     lengthSeconds: null | number;
     navidromeAlbumId: null | string;
+    /** Not from an older gateway. */
+    navidromeArtistId?: null | string;
     navidromeSongId: null | string;
+    plays?: null | number;
     /** Means something only to the gateway. */
     ref: string;
     releaseDate: null | string;
@@ -27,6 +30,8 @@ export type DiscoverPage = {
     problems: { label: string; message: string; source: string }[];
     sections: Section[];
 };
+/** 0 to 5. */
+export type Rating = { url: null | string; value: number; votes: number };
 export type Section = { id: string; items: DiscoverItem[]; title: string };
 
 const key = (gateway: Gateway, ...rest: string[]) => gatewayKey(gateway, 'discover', ...rest);
@@ -76,10 +81,34 @@ export const useArtist = (gateway: Gateway, query: string) =>
                 albums: DiscoverItem[];
                 coverUrl: string;
                 name: string;
+                navidromeArtistId?: null | string;
                 similar: DiscoverItem[];
             }>(`/api/discover/artist?${query}`, { signal }),
         queryKey: key(gateway, 'artist', query),
     });
+
+const useExtra = <T>(gateway: Gateway, path: string, query: string) => {
+    const { data: status } = useGatewayStatus(gateway);
+    return useQuery({
+        enabled: gateway.isSupported && Boolean(status?.features.rankings),
+        queryFn: ({ signal }) => gateway.request<T>(`/api/discover/${path}?${query}`, { signal }),
+        queryKey: key(gateway, path, query),
+        retry: false,
+        staleTime: 10 * 60_000,
+    });
+};
+/** What people play the most. Pages do not wait for it, nor for the ratings. */
+export const useArtistTop = (gateway: Gateway, query: string) =>
+    useExtra<{ albums: DiscoverItem[]; label: null | string; tracks: DiscoverItem[] }>(
+        gateway,
+        'artist/top',
+        query,
+    );
+/** By the `ref` of each album. */
+export const useArtistRatings = (gateway: Gateway, query: string) =>
+    useExtra<{ ratings: Record<string, Rating> }>(gateway, 'artist/ratings', query);
+export const useAlbumRating = (gateway: Gateway, album: { artist: string; title: string }) =>
+    useExtra<{ rating: null | (Rating & { label: string }) }>(gateway, 'rating', toQuery(album));
 
 /** What identifies an item in an address, here and in the gateway. */
 export const toQuery = ({ artist, ref, title }: { artist: string; ref?: string; title?: string }) =>

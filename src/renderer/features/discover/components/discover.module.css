@@ -117,24 +117,45 @@
     text-decoration: underline;
 }
 
-.hero {
+.details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-2xl);
+    padding: 1rem 2rem 5rem;
+}
+
+@media (width <= 36em) {
+    .details {
+        padding-inline: 1rem;
+    }
+}
+
+/* In the middle on a phone, like the rest of the header. */
+.header-details {
+    align-items: inherit;
+}
+
+.filters {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--theme-spacing-lg);
-    align-items: flex-end;
-}
-
-.hero-cover {
-    flex-shrink: 0;
-    width: clamp(9rem, 40vw, 14rem);
-}
-
-.hero-meta {
-    display: flex;
-    flex: 1 1 14rem;
-    flex-direction: column;
     gap: var(--theme-spacing-sm);
-    min-width: 0;
+    align-items: center;
+    margin-bottom: var(--theme-spacing-sm);
+}
+
+.search {
+    flex: 1 1 14rem;
+}
+
+.rating {
+    display: flex;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+}
+
+.place {
+    min-width: 1.25rem;
+    text-align: right;
 }
 
 .track {

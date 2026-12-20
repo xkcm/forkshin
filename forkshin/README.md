@@ -30,6 +30,8 @@ builds, the hooks below, and a click-through of both pages in the real app. The
 | `src/renderer/features/player/audio-player/{web,mpv}-player.tsx` | stop cuts the sound at once, only pause fades out |
 | `src/renderer/features/player/components/audio-players.tsx` | a tap on a phone wakes the sound |
 | `src/renderer/themes/use-app-theme.ts`, `src/renderer/index.html`, `web.vite.config.ts` | the bars of a phone have the color of the theme |
+| `src/renderer/features/albums/components/album-detail-header.tsx` | `<AlbumExtras>`: the rating |
+| `src/renderer/features/artists/routes/album-artist-detail-route.tsx` | `<ArtistExtras>`: the most popular music of the artist, and what is not in the library |
 | `src/renderer/features/settings/components/settings-content.tsx` | `<GatewayTabs>` and `<GatewayPanels>`: the Discover and Download tabs |
 | `src/renderer/lib/react-query.ts` | no raw error popups when music-gateway is down: its pages explain it |
 | `src/main/env.ts` | auto-updates always off |
@@ -61,6 +63,8 @@ and settings from Feishin, close both apps and run `forkshin/import-settings.sh`
 
 Music that is not in the library: similar artists, albums, new releases and playlists, with what the gateway knows about
 them. A song from the library plays in full, any other as a short sample, outside the play queue.
+What is in the library opens on Feishin's own pages, which also show the most popular music of an artist, what is missing in
+the library (with a search and a filter by type) and ratings of albums. Anything else has a page that looks the same.
 
 ## Settings of both pages
 

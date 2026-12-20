@@ -9,6 +9,7 @@ import { albumQueries } from '/@/renderer/features/albums/api/album-api';
 import { artistsQueries } from '/@/renderer/features/artists/api/artists-api';
 import { AlbumArtistDetailContent } from '/@/renderer/features/artists/components/album-artist-detail-content';
 import { AlbumArtistDetailHeader } from '/@/renderer/features/artists/components/album-artist-detail-header';
+import { ArtistExtras } from '/@/renderer/features/discover/library-extras';
 import { AnimatedPage } from '/@/renderer/features/shared/components/animated-page';
 import {
     LibraryBackgroundImage,
@@ -121,6 +122,7 @@ const AlbumArtistDetailRouteContent = () => {
                         ref={headerRef as React.Ref<HTMLDivElement>}
                     />
                     <AlbumArtistDetailContent albumsQuery={albumsQuery} detailQuery={detailQuery} />
+                    <ArtistExtras artist={detailQuery.data?.name} />
                 </LibraryContainer>
             </NativeScrollArea>
         </AnimatedPage>

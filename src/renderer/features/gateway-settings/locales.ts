@@ -19,6 +19,11 @@ const en = {
     providers: 'Download providers',
     providersHelp:
         'All that are on are searched. Between equally good offers, the one higher up wins.',
+    rankings: 'Most popular',
+    rankingsHelp: 'Who says which tracks and albums of an artist people play the most.',
+    ratings: 'Ratings',
+    ratingsHelp:
+        'Who says how good an album is. The next one is asked when the first has no votes.',
     readOnly: 'Only a Navidrome administrator can change what everyone shares.',
     sections: 'On the page',
     sources: 'Sources',

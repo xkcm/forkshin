@@ -157,6 +157,7 @@ export type Status = {
         delete?: boolean;
         discover?: boolean;
         downloadSettings?: boolean;
+        rankings?: boolean;
         review: boolean;
         tracks: boolean;
     };
