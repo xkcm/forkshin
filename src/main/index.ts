@@ -1,6 +1,7 @@
 import type { UpdateCheckResult } from 'electron-updater';
 
 import { is } from '@electron-toolkit/utils';
+import { spawn } from 'child_process';
 import {
     app,
     BrowserWindow,
@@ -944,6 +945,31 @@ if (chromiumDisabledFeatures.length > 0) {
 
 // https://github.com/electron/electron/issues/46538#issuecomment-2808806722
 app.commandLine.appendSwitch('gtk-version', '3');
+
+// Electron 43 (V8 15) crashes in a V8Worker thread while it optimizes the WebAssembly of
+// taglib-wasm, which the metadata editor runs in this process: about half the opens of "Edit
+// metadata" killed the app. With --liftoff-only the optimizing compiler is not used. Flags of the
+// main process can be set only on the command line, so the app starts itself once with it.
+const MAIN_PROCESS_FLAGS = '--js-flags=--liftoff-only';
+if (
+    app.isPackaged &&
+    !process.argv.includes(MAIN_PROCESS_FLAGS) &&
+    !process.env.FORKSHIN_RELAUNCHED
+) {
+    process.env.FORKSHIN_RELAUNCHED = '1';
+    // The mount of an AppImage is gone when this process ends, so its file is started and not
+    // this executable. app.relaunch() did not start it again from an AppImage.
+    spawn(
+        process.env.APPIMAGE ?? process.execPath,
+        [...process.argv.slice(1), MAIN_PROCESS_FLAGS],
+        {
+            detached: true,
+            env: process.env,
+            stdio: 'ignore',
+        },
+    ).unref();
+    app.exit(0);
+}
 
 // Enable garbage collection API
 app.commandLine.appendSwitch('js-flags', '--expose-gc');
