@@ -4,7 +4,7 @@ import type {
 } from '/@/renderer/components/item-list/helpers/item-list-state';
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { ReactNode, useMemo, useRef, useState } from 'react';
+import { ComponentProps, ReactNode, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, useParams } from 'react-router';
 
@@ -63,7 +63,7 @@ import {
 } from '/@/shared/types/domain-types';
 import { ItemListKey, ListDisplayType } from '/@/shared/types/types';
 
-const MetadataPillGroup = ({
+export const MetadataPillGroup = ({
     items,
     title,
 }: {
@@ -371,7 +371,7 @@ const getQobuzUrl = (albumArtist?: string, albumName?: string) => {
     return null;
 };
 
-const AlbumMetadataExternalLinks = ({
+export const AlbumMetadataExternalLinks = ({
     albumArtist,
     albumName,
     externalLinks,
@@ -559,7 +559,7 @@ export const AlbumDetailContent = () => {
     );
 };
 
-interface AlbumDetailSongsTableProps {
+interface AlbumDetailSongsTableProps extends Partial<ComponentProps<typeof ItemTableList>> {
     songs: Song[];
 }
 
@@ -713,7 +713,7 @@ function AlbumDetailCarousels({ data }: { data: Album }) {
     );
 }
 
-const AlbumDetailSongsTable = ({ songs }: AlbumDetailSongsTableProps) => {
+export const AlbumDetailSongsTable = ({ songs, ...tableProps }: AlbumDetailSongsTableProps) => {
     const { t } = useTranslation();
     const [searchTerm, setSearchTerm] = useState('');
     const [debouncedSearchTerm] = useDebouncedValue(searchTerm, 300);
@@ -935,6 +935,7 @@ const AlbumDetailSongsTable = ({ songs }: AlbumDetailSongsTableProps) => {
                 onColumnResized={handleColumnResized}
                 overrideControls={overrideControls}
                 size={tableConfig.size}
+                {...tableProps}
             />
         </Stack>
     );

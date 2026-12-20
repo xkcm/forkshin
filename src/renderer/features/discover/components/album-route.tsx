@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, Link, Navigate, useSearchParams } from 'react-router';
 
@@ -6,15 +6,27 @@ import { LibraryActions } from '../../download/components/album-row';
 import { EditionPanel } from '../../download/components/edition-panel';
 import { describeError } from '../../download/describe-error';
 import { Gateway, useGatewayStatus, useJobActions } from '../../download/gateway';
-import { AppRoute, Text, toast } from '../../download/host';
-import { useAlbum } from '../api';
+import {
+    AppRoute,
+    formatDurationString,
+    formatPartialIsoDateUTC,
+    Group,
+    Icon,
+    PlayTextButton,
+    Separator,
+    Text,
+    toast,
+} from '../../download/host';
+import { toQuery, useAlbum, useArtist } from '../api';
+import { AlbumContent } from './album-content';
 import AlbumRating from './album-rating';
 import { DetailPage } from './detail-page';
 import styles from './discover.module.css';
 import { DownloadItem, useItemJob } from './download-item';
 import { artistLink } from './item-card';
+import { ItemRow } from './item-row';
 import { DiscoverFrame } from './page';
-import { TrackList } from './track-list';
+import { usePlayItem } from './play-item';
 
 /** An album that does not have to be in the library. */
 const AlbumPage = ({ gateway, query }: { gateway: Gateway; query: string }) => {
@@ -25,6 +37,14 @@ const AlbumPage = ({ gateway, query }: { gateway: Gateway; query: string }) => {
     const [isChoosing, setIsChoosing] = useState(false);
     const album = data?.album;
     const job = useItemJob(gateway, album);
+    const { play, playing } = usePlayItem(gateway);
+    const artist = useArtist(gateway, toQuery({ artist: album?.artist ?? '' }), Boolean(album));
+    const more = artist.data?.albums.filter(({ title }) => title !== album?.title) ?? [];
+    const seconds = data?.tracks.reduce((sum, track) => sum + (track.lengthSeconds ?? 0), 0) ?? 0;
+    const isPlaying = data?.tracks.some(({ ref }) => ref === playing);
+    const sample = isPlaying
+        ? data?.tracks.find(({ ref }) => ref === playing)
+        : data?.tracks.find(({ hasPreview }) => hasPreview);
 
     if (album?.navidromeAlbumId) {
         const albumId = album.navidromeAlbumId;
@@ -38,15 +58,26 @@ const AlbumPage = ({ gateway, query }: { gateway: Gateway; query: string }) => {
             header={
                 album && (
                     <>
-                        <Text>
+                        <Group gap="xs">
+                            <Text isNoSelect>♫ </Text>
                             {[
-                                album.releaseDate,
-                                t('forkshin.tracks', { count: data.tracks.length }),
+                                album.releaseDate && formatPartialIsoDateUTC(album.releaseDate),
+                                t('entity.trackWithCount', { count: data.tracks.length }),
+                                seconds > 0 && formatDurationString(seconds * 1000),
                             ]
                                 .filter(Boolean)
-                                .join(' · ')}
-                        </Text>
-                        <Text fw={600}>
+                                .map((part, index) => (
+                                    <Fragment key={index}>
+                                        {index > 0 && (
+                                            <Text isMuted isNoSelect>
+                                                <Separator />
+                                            </Text>
+                                        )}
+                                        <Text fw={400}>{part}</Text>
+                                    </Fragment>
+                                ))}
+                        </Group>
+                        <Text fw={500}>
                             <Link
                                 className={styles.link}
                                 to={artistLink({
@@ -58,7 +89,18 @@ const AlbumPage = ({ gateway, query }: { gateway: Gateway; query: string }) => {
                             </Link>
                         </Text>
                         <AlbumRating artist={album.artist} title={album.title} />
-                        <div>
+                        <Group gap="md">
+                            {sample && (
+                                <PlayTextButton onClick={() => play(sample, data.tracks)}>
+                                    <Group gap="sm" wrap="nowrap">
+                                        <Icon
+                                            icon={isPlaying ? 'mediaPause' : 'mediaPlay'}
+                                            size="lg"
+                                        />
+                                        {t('forkshin.discover.preview')}
+                                    </Group>
+                                </PlayTextButton>
+                            )}
                             {job?.state === 'ready' && job.navidromeAlbumId ? (
                                 <LibraryActions
                                     item={{
@@ -74,7 +116,7 @@ const AlbumPage = ({ gateway, query }: { gateway: Gateway; query: string }) => {
                                     onClick={() => setIsChoosing(!isChoosing)}
                                 />
                             )}
-                        </div>
+                        </Group>
                     </>
                 )
             }
@@ -112,7 +154,17 @@ const AlbumPage = ({ gateway, query }: { gateway: Gateway; query: string }) => {
                             showSourceOption
                         />
                     )}
-                    <TrackList gateway={gateway} items={data.tracks} />
+                    <AlbumContent gateway={gateway} {...data} />
+                    {more.length > 0 && (
+                        <ItemRow
+                            gateway={gateway}
+                            section={{
+                                id: 'more',
+                                items: more,
+                                title: t('page.albumDetail.moreFromArtist'),
+                            }}
+                        />
+                    )}
                 </>
             )}
         </DetailPage>

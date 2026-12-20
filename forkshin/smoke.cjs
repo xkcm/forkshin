@@ -96,7 +96,7 @@ const sample = `data:audio/wav;base64,${Buffer.concat([wav, samples]).toString('
 let isDown = false;
 let discoverPolls = 0;
 const discover = (route, body) => {
-    if (route === '/album') return { album: found, tracks };
+    if (route === '/album') return { album: found, genres: ['Rock'], label: 'Found Records', tracks };
     if (route === '/rating') return { rating: { label: 'Judge', url: 'https://example.com', value: 4.5, votes: 90 } };
     if (route === '/artist/ratings') return { ratings: { 'any:2': { url: null, value: 3.2, votes: 5 } } };
     if (route === '/artist/top') return { albums: [found], label: 'Counter', tracks: Array.from({ length: 8 }, (_, i) => ({ ...tracks[1], plays: 3_890_683 - i * 4e5, ref: `top:${i}`, title: `Hit ${i + 1}` })) };
@@ -220,6 +220,9 @@ const server = http.createServer((req, res) => {
     if (pathname === '/api/artist/artist-1') return send(artist);
     if (pathname === '/api/album/album-1') {
         return send({ albumArtist: 'Old Artist', albumArtistId: 'artist-1', artist: 'Old Artist', createdAt: '2020-01-01T00:00:00Z', duration: 100, genres: [], id: 'album-1', maxYear: 2020, minYear: 2020, name: 'Second Album', size: 1, songCount: 1, updatedAt: '2020-01-01T00:00:00Z' });
+    }
+    if (pathname === '/api/song') {
+        return send(['Own Song', 'Other Song'].map((title, i) => ({ album: 'Second Album', albumArtist: 'Old Artist', albumArtistId: 'artist-1', albumId: 'album-1', artist: 'Old Artist', artistId: 'artist-1', bitRate: 900, channels: 2, createdAt: '2020-01-01T00:00:00Z', discNumber: 1, duration: 100, genres: [], id: `own-${i}`, path: 'a.flac', size: 1, suffix: 'flac', title, trackNumber: i + 1, updatedAt: '2020-01-01T00:00:00Z', year: 2020 })));
     }
     if (pathname.startsWith('/api/') || pathname.startsWith('/auth/')) return send([]);
     const file = path.join(WEB, pathname === '/' ? 'index.html' : path.normalize(pathname));
@@ -439,6 +442,7 @@ const run = async () => {
     if (screenshot) await capture(screenshot.replace('.png', '-discover.png'));
     await js(`document.querySelector('main a[aria-label="Found Album"]').click()`);
     await step('an album opens without downloading it', `${main}.includes('New Song') && ${main}.includes('2:05') && ${button('Download')}`);
+    await step('it has the table and the tags of an album in the library', `document.querySelector('main input[placeholder=Search]') && ${main}.includes('Rock') && ${main}.includes('Found Records') && ${main}.toLowerCase().includes('external links')`);
     await step('it has a rating', `${main}.includes('Judge, 90 votes')`);
     await step('a song from the library plays in full, another one as a sample', `${labelled('Play Owned Song')} && ${labelled('Preview New Song')}`);
     if (screenshot) await capture(screenshot.replace('.png', '-discover-album.png'));
@@ -484,7 +488,7 @@ const run = async () => {
         await capture(screenshot.replace('.png', '-library-artist.png'));
     }
     await js(`location.hash = '#/library/albums/album-1'`);
-    await step('an album in the library has a rating', `${main}.includes('Second Album') && ${main}.includes('Judge, 90 votes')`);
+    await step('an album in the library has a rating', `${main}.includes('Second Album') && ${main}.includes('Other Song') && ${main}.includes('Judge, 90 votes')`);
     if (screenshot) await capture(screenshot.replace('.png', '-library-album.png'));
     await js(`location.hash = '#/discover'`);
     await step('Discover has a way to its settings', labelled('Discover settings'));

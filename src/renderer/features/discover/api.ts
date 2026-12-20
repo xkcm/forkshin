@@ -66,16 +66,20 @@ export const useAlbum = (gateway: Gateway, query: string) =>
     useQuery({
         ...DETAILS,
         queryFn: ({ signal }) =>
-            gateway.request<{ album: DiscoverItem; tracks: DiscoverItem[] }>(
-                `/api/discover/album?${query}`,
-                { signal },
-            ),
+            gateway.request<{
+                album: DiscoverItem;
+                /** These two not from an older gateway. */
+                genres?: string[];
+                label?: null | string;
+                tracks: DiscoverItem[];
+            }>(`/api/discover/album?${query}`, { signal }),
         queryKey: key(gateway, 'album', query),
     });
 
-export const useArtist = (gateway: Gateway, query: string) =>
+export const useArtist = (gateway: Gateway, query: string, isEnabled = true) =>
     useQuery({
         ...DETAILS,
+        enabled: isEnabled,
         queryFn: ({ signal }) =>
             gateway.request<{
                 albums: DiscoverItem[];

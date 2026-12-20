@@ -186,3 +186,45 @@
     flex: 1;
     min-width: 0;
 }
+
+/* The number of a track, and in its place a button: under the mouse, while it plays, and always
+   for a finger. */
+.number {
+    display: grid;
+    place-items: center;
+}
+
+.number > * {
+    grid-area: 1 / 1;
+}
+
+.number > div {
+    visibility: hidden;
+}
+
+:global([data-row-hovered='true']) .number > div,
+.number:hover > div,
+.number:focus-within > div,
+.number > div[data-playing='true'] {
+    visibility: visible;
+}
+
+.number:has(> div) > span {
+    visibility: visible;
+}
+
+:global([data-row-hovered='true']) .number:has(> div) > span,
+.number:hover:has(> div) > span,
+.number:has(> div[data-playing='true']) > span {
+    visibility: hidden;
+}
+
+@media (hover: none) {
+    .number > div {
+        visibility: visible;
+    }
+
+    .number:has(> div) > span {
+        visibility: hidden;
+    }
+}

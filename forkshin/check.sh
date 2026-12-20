@@ -23,6 +23,7 @@ hooks() {
     hook src/renderer/features/player/components/audio-players.tsx "'pointerdown', 'pointerup', 'keydown'"
     hook src/renderer/themes/use-app-theme.ts 'meta[name="theme-color"]'
     hook src/renderer/features/albums/components/album-detail-header.tsx '<AlbumExtras'
+    hook src/renderer/features/albums/components/album-detail-content.tsx '{...tableProps}'
     hook src/renderer/features/artists/routes/album-artist-detail-route.tsx '<ArtistExtras'
     hook src/renderer/features/settings/components/settings-content.tsx '<GatewayTabs />'
     hook src/renderer/features/settings/components/settings-content.tsx '<GatewayPanels />'
@@ -41,7 +42,7 @@ lint() {
     pnpm exec eslint --max-warnings=0 src/renderer/features/{discover,download,gateway-settings} src/main/env.ts \
         src/renderer/router/app-router.tsx src/renderer/lib/react-query.ts src/renderer/features/sidebar/components/sidebar-icon.tsx \
         src/renderer/features/settings/components/{general/sidebar-reorder,settings-content}.tsx \
-        src/renderer/features/albums/components/album-detail-header.tsx src/renderer/features/artists/routes/album-artist-detail-route.tsx \
+        src/renderer/features/albums/components/album-detail-{content,header}.tsx src/renderer/features/artists/routes/album-artist-detail-route.tsx \
         src/renderer/features/servers/components/{add,edit}-server-form.tsx \
         src/renderer/features/context-menu/menus/{folder,song}-context-menu.tsx \
         src/renderer/features/player/audio-player/{web,mpv}-player.tsx &&

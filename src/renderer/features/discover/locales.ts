@@ -20,6 +20,7 @@ const en = {
     plays_one: '{{short}} play',
     plays_other: '{{short}} plays',
     playSong: 'Play {{title}}',
+    preview: 'Preview',
     previous: 'Show previous',
     problem: '{{source}} did not answer: {{message}}',
     refresh: 'Refresh',

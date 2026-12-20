@@ -5,7 +5,15 @@ import { DOWNLOAD_ROUTE } from '../../download/constants';
 import { describeError } from '../../download/describe-error';
 import { describeState } from '../../download/describe-state';
 import { Gateway, useJobActions, useJobs, useProviders } from '../../download/gateway';
-import { ActionIcon, Button, Icon, toast } from '../../download/host';
+import {
+    ActionIcon,
+    Button,
+    Group,
+    Icon,
+    PlayTextButton,
+    Spinner,
+    toast,
+} from '../../download/host';
 import { DiscoverItem } from '../api';
 
 /** The download of an item, if there is one; when it is ready, the item is in the library. */
@@ -33,6 +41,14 @@ export const DownloadItem = ({ gateway, isCompact, item, onClick }: DownloadItem
 
     const isInLibrary = kind === 'album' ? navidromeAlbumId : navidromeSongId;
     if (isInLibrary || !downloadId || kind === 'artist') return null;
+    if (isCompact && job && !['failed', 'not_found', 'ready'].includes(job.state)) {
+        const label = describeState(job, t, providers);
+        return (
+            <Link aria-label={label} title={label} to={DOWNLOAD_ROUTE}>
+                <Spinner />
+            </Link>
+        );
+    }
     if (job && !['failed', 'not_found', 'ready'].includes(job.state)) {
         return (
             <Button component={Link} size="compact-sm" to={DOWNLOAD_ROUTE} variant="subtle">
@@ -62,13 +78,11 @@ export const DownloadItem = ({ gateway, isCompact, item, onClick }: DownloadItem
             variant="subtle"
         />
     ) : (
-        <Button
-            leftSection={<Icon icon="download" />}
-            loading={download.isPending}
-            onClick={start}
-            variant="filled"
-        >
-            {label}
-        </Button>
+        <PlayTextButton loading={download.isPending} onClick={start}>
+            <Group gap="sm" wrap="nowrap">
+                <Icon icon="download" size="lg" style={{ fill: 'none' }} />
+                {label}
+            </Group>
+        </PlayTextButton>
     );
 };
