@@ -18,7 +18,7 @@ const en = {
         retry: 'Try again',
         save: 'Save',
         search: 'Search',
-        settings: 'Gateway address',
+        settings: 'Download settings',
         showJob: 'Show in Pending',
         showTracks: 'Show tracks',
         start: 'Start',

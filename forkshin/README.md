@@ -14,7 +14,7 @@ builds, the hooks below, and a click-through of both pages in the real app. The
 
 ## Rules that keep updates easy
 
-- Own code lives in `src/renderer/features/download`, `src/renderer/features/discover` and `forkshin/`. Upstream has none of them.
+- Own code lives in `src/renderer/features/download`, `src/renderer/features/discover`, `src/renderer/features/gateway-settings` and `forkshin/`. Upstream has none of them.
 - The modules import Feishin's internals only through `features/download/host.ts` (plus `i18n`, and
   `gateway.ts`, `gateway-url.ts`, `gateway-field.tsx` and `delete-action.tsx`, which Feishin's own forms and menus load).
   When upstream moves something, fix it there.
@@ -30,6 +30,7 @@ builds, the hooks below, and a click-through of both pages in the real app. The
 | `src/renderer/features/player/audio-player/{web,mpv}-player.tsx` | stop cuts the sound at once, only pause fades out |
 | `src/renderer/features/player/components/audio-players.tsx` | a tap on a phone wakes the sound |
 | `src/renderer/themes/use-app-theme.ts`, `src/renderer/index.html`, `web.vite.config.ts` | the bars of a phone have the color of the theme |
+| `src/renderer/features/settings/components/settings-content.tsx` | `<GatewayTabs>` and `<GatewayPanels>`: the Discover and Download tabs |
 | `src/renderer/lib/react-query.ts` | no raw error popups when music-gateway is down: its pages explain it |
 | `src/main/env.ts` | auto-updates always off |
 | `settings.js.template`, `Dockerfile`, `src/renderer/global.d.ts` | `MUSIC_GATEWAY_URL` of the web version |
@@ -59,14 +60,18 @@ and settings from Feishin, close both apps and run `forkshin/import-settings.sh`
 ## Discover
 
 Music that is not in the library: similar artists, albums, new releases and playlists, with what the gateway knows about
-them. A song from the library plays in full, any other as a short sample, outside the play queue. Behind the gear: which
-services are used and in what order, their addresses and keys, and what is on the page. The gateway keeps these settings,
-so they are the same on every device.
+them. A song from the library plays in full, any other as a short sample, outside the play queue.
+
+## Settings of both pages
+
+In Feishin's settings, in the tabs Discover and Download; the gear on each page leads there. Which services are used and
+in what order, their accounts and addresses, and what is on the page. The gateway says what there is and keeps it, so it is the same
+on every device. Changes are saved at once.
 
 ## Gateway address
 
-An optional field in the forms for adding and editing a Navidrome server, also behind the gear on
-the Download page. Saved per server. When empty, it follows the server address
+An optional field in the forms for adding and editing a Navidrome server, also in the
+settings, tab Download. Saved per server. When empty, it follows the server address
 (`navidrome.example.com` becomes `music-gateway.example.com`, others get port 8090), or
 `VITE_MUSIC_GATEWAY_URL` from the build. In the Docker image, `MUSIC_GATEWAY_URL` sets it at start, for the server in
 `SERVER_URL` (or for any server when that is empty).

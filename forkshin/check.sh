@@ -22,6 +22,8 @@ hooks() {
     hook src/renderer/features/player/audio-player/mpv-player.tsx 'audioFadeOnStatusChange && !isStopped'
     hook src/renderer/features/player/components/audio-players.tsx "'pointerdown', 'pointerup', 'keydown'"
     hook src/renderer/themes/use-app-theme.ts 'meta[name="theme-color"]'
+    hook src/renderer/features/settings/components/settings-content.tsx '<GatewayTabs />'
+    hook src/renderer/features/settings/components/settings-content.tsx '<GatewayPanels />'
     hook src/renderer/lib/react-query.ts "query.queryKey[0] !== 'forkshin-gateway'"
     hook src/renderer/index.html '<meta name="theme-color"'
     hook web.vite.config.ts "theme_color: '#0c0c0c'"
@@ -34,13 +36,13 @@ hooks() {
     return $failed
 }
 lint() {
-    pnpm exec eslint --max-warnings=0 src/renderer/features/{discover,download} src/main/env.ts \
+    pnpm exec eslint --max-warnings=0 src/renderer/features/{discover,download,gateway-settings} src/main/env.ts \
         src/renderer/router/app-router.tsx src/renderer/lib/react-query.ts src/renderer/features/sidebar/components/sidebar-icon.tsx \
-        src/renderer/features/settings/components/general/sidebar-reorder.tsx \
+        src/renderer/features/settings/components/{general/sidebar-reorder,settings-content}.tsx \
         src/renderer/features/servers/components/{add,edit}-server-form.tsx \
         src/renderer/features/context-menu/menus/{folder,song}-context-menu.tsx \
         src/renderer/features/player/audio-player/{web,mpv}-player.tsx &&
-        pnpm exec stylelint 'src/renderer/features/{discover,download}/**/*.css'
+        pnpm exec stylelint 'src/renderer/features/{discover,download,gateway-settings}/**/*.css'
 }
 desktop() {
     pnpm run build:electron || return 1

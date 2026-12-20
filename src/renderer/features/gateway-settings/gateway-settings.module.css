@@ -1,0 +1,99 @@
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-xl);
+    max-width: 48rem;
+    padding: var(--theme-spacing-md) 0 var(--theme-spacing-4xl);
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+}
+
+/* A background, because a dragged one moves over the others. */
+.item {
+    position: relative;
+    background: var(--theme-colors-background);
+}
+
+.item + .item {
+    border-top: 1px solid var(--theme-colors-border);
+}
+
+.row {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    min-height: 3.5rem;
+    padding: var(--theme-spacing-xs) 0;
+}
+
+/* Else a finger would scroll the page instead. */
+.handle {
+    touch-action: none;
+    cursor: grab;
+}
+
+.text {
+    flex: 1;
+    min-width: 0;
+}
+
+.text[data-off='true'] {
+    opacity: 0.6;
+}
+
+.problem {
+    overflow-wrap: anywhere;
+}
+
+.problem svg {
+    display: inline;
+    vertical-align: text-bottom;
+}
+
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-md);
+    padding: var(--theme-spacing-xs) 0 var(--theme-spacing-lg) var(--theme-spacing-xl);
+}
+
+.field {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-xs) var(--theme-spacing-md);
+    align-items: center;
+}
+
+.field .text {
+    flex: 1 1 12rem;
+}
+
+.control {
+    flex: 0 1 18rem;
+    min-width: min(12rem, 100%);
+}
+
+.test {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+}
+
+.address {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: flex-end;
+}
+
+.address > :first-child {
+    flex: 1;
+}

@@ -57,14 +57,35 @@ const tracks = [
     item('track', 'Owned Song', { lengthSeconds: 61, navidromeSongId: 'song-1' }),
     item('track', 'New Song', { downloadId: 'deezer:8', lengthSeconds: 125 }),
 ];
-const discoverSettings = {
-    canEditShared: true,
-    general: [{ enabled: true, fields: [{ key: 'refreshHours', label: 'Refresh every (hours)', max: 168, min: 1, type: 'number', value: 12 }], name: 'general' }],
-    sections: [{ description: 'Newest music.', enabled: true, fields: [{ key: 'singles', label: 'Show singles', type: 'toggle', value: true }], label: 'New releases', name: 'releases' }],
-    sources: ['First', 'Second'].map((label) => ({
-        capabilities: ['album'], description: 'A service.', enabled: true, label, name: label.toLowerCase(), status: null,
-        fields: [{ key: 'token', isSet: true, label: `${label} token`, type: 'secret', value: '' }, { key: 'url', label: `${label} address`, type: 'url', value: 'https://one.example.com' }],
-    })),
+const setting = (name, label, fields = []) => ({ description: `About ${label}.`, enabled: true, fields, label, name, status: null });
+const settings = {
+    discover: {
+        canEditShared: true,
+        general: [{ enabled: true, fields: [{ key: 'refreshHours', label: 'Refresh every (hours)', max: 168, min: 1, type: 'number', value: 12 }], name: 'general' }],
+        sections: [setting('releases', 'New releases', [{ key: 'singles', label: 'Show singles', type: 'toggle', value: true }])],
+        sources: ['First', 'Second'].map((label) => setting(label.toLowerCase(), label, [
+            { key: 'token', isSet: true, label: `${label} token`, type: 'secret', value: '' },
+            { advanced: true, key: 'url', label: `${label} address`, type: 'url', value: 'https://one.example.com' },
+        ])),
+    },
+    download: {
+        canEditShared: true,
+        catalogs: [setting('one', 'Catalog One'), setting('two', 'Catalog Two')],
+        providers: [
+            setting('slskd', 'Soulseek'),
+            { ...setting('othershop', 'Other Shop', [{ key: 'session', isSet: true, label: 'Session', type: 'secret', value: '' }]), status: { message: 'the session has expired', ok: false } },
+        ],
+    },
+};
+/** What the app sent to change the settings. */
+const changes = [];
+const changeSettings = (area, change) => {
+    changes.push(change);
+    for (const [group, entries] of Object.entries(change)) {
+        const list = settings[area][group];
+        for (const { enabled, name } of entries) if (enabled !== undefined) list.find((x) => x.name === name).enabled = enabled;
+        if (entries.length > 1) list.sort((x, y) => entries.findIndex((e) => e.name === x.name) - entries.findIndex((e) => e.name === y.name));
+    }
 };
 // Five seconds of silence.
 const samples = Buffer.alloc(40_000, 128);
@@ -74,14 +95,14 @@ wav.writeUInt32LE(samples.length, 40);
 const sample = `data:audio/wav;base64,${Buffer.concat([wav, samples]).toString('base64')}`;
 let isDown = false;
 let discoverPolls = 0;
-let discoverSaved = null;
-const discover = (route, method, body) => {
+const discover = (route, body) => {
     if (route === '/album') return { album: found, tracks };
     if (route === '/artist') return { albums: [found], coverUrl: art('navy'), name: 'Found Artist', similar: [item('artist', 'Close Artist')] };
     if (route === '/preview') return { url: sample };
-    if (route === '/test') return { message: 'no such user', ok: false };
-    if (method === 'PUT') discoverSaved = JSON.parse(body);
-    if (route === '/settings') return discoverSettings;
+    if (route === '/test') {
+        settings.discover.sources.find((x) => x.name === JSON.parse(body).name).status = { message: 'no such user', ok: false };
+        return { message: 'no such user', ok: false };
+    }
     const sections = [
         { id: 'because-x', items: Array.from({ length: 12 }, (_, i) => item('artist', `Artist ${i + 1}`, { coverUrl: art(`hsl(${i * 30} 50% 40%)`) })), title: 'Because you listen to X' },
         { id: 'releases', items: [found, item('album', 'Second Album', { navidromeAlbumId: 'album-1', ref: 'any:2' })], title: 'New releases' },
@@ -100,15 +121,25 @@ const server = http.createServer((req, res) => {
     if (pathname.startsWith('/gateway/')) {
         authorization = req.headers.authorization ?? '';
         if (isDown) return res.writeHead(502, { 'Content-Type': 'text/plain' }).end('Bad Gateway');
+        const [, area] = /\/api\/(\w+)\/settings$/.exec(pathname) ?? [];
+        if (area) {
+            let body = '';
+            req.on('data', (chunk) => (body += chunk));
+            req.on('end', () => {
+                if (body) changeSettings(area, JSON.parse(body));
+                send(settings[area]);
+            });
+            return;
+        }
         const [, discoverRoute] = /\/discover(\/.*)?$/.exec(pathname) ?? [];
         if (pathname.includes('/api/discover')) {
             let body = '';
             req.on('data', (chunk) => (body += chunk));
-            req.on('end', () => send(discover(discoverRoute, req.method, body)));
+            req.on('end', () => send(discover(discoverRoute, body)));
             return;
         }
         if (pathname.endsWith('/status')) {
-            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { chooseProvider: true, delete: true, discover: true, review: true, tracks: true }, minQueryLength: 2, providerInfo: [{ estimatesSize: false, hasPeers: true, label: 'Soulseek', name: 'slskd' }, { estimatesSize: true, hasPeers: false, label: 'Other Shop', name: 'othershop' }], providers: ['slskd', 'othershop'], trashDays: 7, providerStatus: { slskd: { code: 'session_expired', detail: '401', message: 'slskd: the session is invalid or has expired (401)', ok: false } } });
+            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { chooseProvider: true, delete: true, discover: true, downloadSettings: true, review: true, tracks: true }, minQueryLength: 2, providerInfo: [{ estimatesSize: false, hasPeers: true, label: 'Soulseek', name: 'slskd' }, { estimatesSize: true, hasPeers: false, label: 'Other Shop', name: 'othershop' }], providers: ['slskd', 'othershop'], trashDays: 7, providerStatus: { slskd: { code: 'session_expired', detail: '401', message: 'slskd: the session is invalid or has expired (401)', ok: false } } });
         }
         if (pathname.includes('/library/')) {
             let body = '';
@@ -243,10 +274,46 @@ const run = async () => {
     await step('the item has its own icon and label', `${link}.querySelector('svg') && ${link}.innerText.trim() === 'Download'`);
     await js(`${link}.click()`);
     await step('the page opens and shows disk space', `document.querySelector('main').innerText.includes('20.0 GB free')`);
-    await js(`document.querySelector('main button[aria-label="Gateway address"]').click()`);
-    await step('the page shows the address from the login form', `${field('music-gateway address')}?.value === '${origin}/gateway'`);
-    await js(`document.querySelector('main button[aria-label="Gateway address"]').click()`);
-    await step('the address form closes', `!${field('music-gateway address')}`);
+    const dialog = `document.querySelector('[role=dialog]')`;
+    const inDialog = (label) => `${dialog}?.querySelector('[aria-label="${label}"]')`;
+    const closeDialog = async () => {
+        await js(`${dialog}.querySelector('.mantine-Modal-close').click()`);
+        await step('the settings close', `!${dialog}`);
+    };
+    const type = async (element, text) => {
+        await js(`${element}.focus(); ${element}.select()`);
+        await window.webContents.insertText(text);
+        // This window is hidden, so it is never told that a field was left.
+        await js(`document.activeElement.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))`);
+    };
+    const sent = async (name, change) => {
+        for (let i = 0; i < 100 && JSON.stringify(changes.at(-1)) !== JSON.stringify(change); i++) await new Promise((resolve) => setTimeout(resolve, 50));
+        if (JSON.stringify(changes.at(-1)) !== JSON.stringify(change)) throw new Error(`${name}: ${JSON.stringify(changes)}`);
+        console.log(`ok - ${name}`);
+    };
+    await js(`document.querySelector('main button[aria-label="Download settings"]').click()`);
+    await step('the Download settings open in the settings of the app', `${dialog}?.querySelector('[role=tab][aria-selected=true]')?.innerText === 'Download'`);
+    await step('they have the address from the login form', `${field('music-gateway address')}?.value === '${origin}/gateway'`);
+    await js(`${field('music-gateway address')}.focus(); ${field('music-gateway address')}.select()`);
+    await window.webContents.insertText('http://127.0.0.1:1/else');
+    await js(`${field('music-gateway address')}.form.requestSubmit()`);
+    await step('another address is saved and used', `localStorage.getItem('forkshin_gateway_urls')?.includes('127.0.0.1:1/else') && ${dialog}.querySelector('[role=alert]')`);
+    await js(`${field('music-gateway address')}.focus(); ${field('music-gateway address')}.select()`);
+    await window.webContents.insertText(origin + '/gateway');
+    await js(`${field('music-gateway address')}.form.requestSubmit()`);
+    await step('they list what the gateway has', `${dialog}.innerText.includes('Catalog Two') && ${dialog}.innerText.includes('the session has expired')`);
+    await js(`${inDialog('Use Soulseek')}.click()`);
+    await sent('a provider can be turned off', { providers: [{ name: 'slskd', enabled: false }] });
+    await js(`${inDialog('Use Soulseek')}.click()`);
+    await js(`${dialog}.querySelector('[aria-label^="Move Catalog Two"]').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowUp' }))`);
+    await sent('the order can be changed', { catalogs: [{ name: 'two' }, { name: 'one' }] });
+    await js(`${inDialog('Options of Other Shop')}.click()`);
+    await step('a provider has its own fields', `${inDialog('Session')}?.placeholder.startsWith('Saved')`);
+    if (screenshot) await capture(screenshot.replace('.png', '-settings-download.png'));
+    await type(inDialog('Session'), 'new-session');
+    await sent('a new session can be pasted', { providers: [{ name: 'othershop', values: { session: 'new-session' } }] });
+    await step('and does not stay on the screen', `${inDialog('Session')}.value === ''`);
+    await closeDialog();
     await js(`document.querySelector('main form input').focus()`);
     await window.webContents.insertText('smoke');
     await step('search can be submitted', `${button('Search')} && !${button('Search')}.disabled`);
@@ -377,23 +444,30 @@ const run = async () => {
         await js(`location.hash = '#/discover/artist?artist=Found+Artist'`);
         await step('the phone shows an artist', `${main}.includes('Similar artists')`);
         await capture(screenshot.replace('.png', '-discover-artist-phone.png'));
-        await js(`location.hash = '#/discover/settings'`);
-        await step('the phone shows the settings', field('First address'));
-        await capture(screenshot.replace('.png', '-discover-settings-phone.png'));
         window.setContentSize(1280, 800);
     }
-    await js(`location.hash = '#/discover/settings'`);
-    await step('the settings are drawn from what the gateway sends', `${field('First token')}?.placeholder.startsWith('Saved') && ${field('Second address')}`);
-    await js(`${labelled('Move Second up')}.click()`);
-    await fill('First address', 'https://two.example.com');
-    if (screenshot) await capture(screenshot.replace('.png', '-discover-settings.png'));
-    await js(`${button('Test')}.click()`);
-    await step('a test says what is wrong', `${main}.includes('no such user')`);
-    const [sent] = [discoverSaved?.sources];
-    if (JSON.stringify(sent?.map(({ name, values }) => [name, values])) !== '[["second",{}],["first",{"url":"https://two.example.com"}]]') {
-        throw new Error(`settings: ${JSON.stringify(discoverSaved)}`);
+    await js(`location.hash = '#/discover'`);
+    await step('Discover has a way to its settings', labelled('Discover settings'));
+    await js(`${labelled('Discover settings')}.click()`);
+    await step('they open at their tab, with the options folded', `${inDialog('Options of First')} && !${inDialog('First token')}`);
+    if (screenshot) await capture(screenshot.replace('.png', '-settings-discover.png'));
+    await js(`${inDialog('Options of First')}.click()`);
+    const advanced = `[...${dialog}.querySelectorAll('button:not([role=tab])')].find((b) => b.innerText === 'Advanced')`;
+    await step('rare options are behind one more click', `${inDialog('First token')} && !${inDialog('First address')} && ${advanced}`);
+    await js(`${advanced}.click()`);
+    await step('they show up', inDialog('First address'));
+    await type(inDialog('First address'), 'https://two.example.com');
+    await sent('a field is saved when it is left', { sources: [{ name: 'first', values: { url: 'https://two.example.com' } }] });
+    await js(`[...${dialog}.querySelectorAll('button')].find((b) => b.innerText === 'Test').click()`);
+    await step('a test says what is wrong', `${dialog}.innerText.includes('no such user')`);
+    if (screenshot) {
+        await capture(screenshot.replace('.png', '-settings-discover-open.png'));
+        window.setContentSize(390, 800);
+        await capture(screenshot.replace('.png', '-settings-discover-phone.png'));
+        window.setContentSize(1280, 800);
     }
-    console.log('ok - only changed settings are sent, in the new order');
+    await step('the settings are still open', dialog);
+    await closeDialog();
 
     await js(`location.hash = '#/library/folders'`);
     const row = `[...document.querySelectorAll('main *')].find((e) => !e.children.length && e.textContent.trim() === 'Old Artist')`;

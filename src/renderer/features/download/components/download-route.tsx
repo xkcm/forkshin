@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { openGatewaySettings } from '../../gateway-settings/open-settings';
 import { describeError } from '../describe-error';
 import {
     DownloadRequest,
@@ -26,7 +27,6 @@ import {
     PageHeader,
     ScrollArea,
     SegmentedControl,
-    ServerType,
     Spinner,
     Stack,
     Tabs,
@@ -37,7 +37,6 @@ import {
 } from '../host';
 import { describeProblem } from '../problem';
 import styles from './download-route.module.css';
-import { GatewayField } from './gateway-field';
 import { HitRow } from './hit-row';
 import { JobRow } from './job-row';
 import { Empty, Notice } from './notice';
@@ -60,7 +59,6 @@ const DownloadPage = () => {
     });
     const [input, setInput] = useState(query);
     const [manualMbid, setManualMbid] = useState<null | string>(null);
-    const [isEditingUrl, setIsEditingUrl] = useState(false);
 
     const status = useGatewayStatus(gateway);
     const search = useSearch(gateway, kind, query);
@@ -101,10 +99,6 @@ const DownloadPage = () => {
         const next = input.trim();
         if (next === query && search.isError) search.refetch();
         setView((view) => ({ ...view, query: next, tab: 'results' }));
-    };
-    const submitUrl = (event: FormEvent) => {
-        event.preventDefault();
-        setIsEditingUrl(false);
     };
 
     const disk = status.data?.disk;
@@ -163,7 +157,7 @@ const DownloadPage = () => {
                     <ActionIcon
                         aria-label={t('forkshin.action.settings')}
                         icon="settings"
-                        onClick={() => setIsEditingUrl((editing) => !editing)}
+                        onClick={() => openGatewaySettings('download')}
                         tooltip={{ label: t('forkshin.action.settings') }}
                         variant="subtle"
                     />
@@ -171,19 +165,6 @@ const DownloadPage = () => {
             </PageHeader>
             <ScrollArea className={styles.content}>
                 <Stack gap="md" p="md">
-                    {isEditingUrl && (
-                        <form onSubmit={submitUrl}>
-                            <Group align="flex-end" wrap="nowrap">
-                                <div className={styles.grow}>
-                                    <GatewayField
-                                        serverType={ServerType.NAVIDROME}
-                                        serverUrl={gateway.serverUrl}
-                                    />
-                                </div>
-                                <Button type="submit">{t('forkshin.action.save')}</Button>
-                            </Group>
-                        </form>
-                    )}
                     {connectionError && (
                         <div className={styles.alert} role="alert">
                             <Notice isError>{describeError(connectionError, gateway, t)}</Notice>

@@ -27,36 +27,7 @@ export type DiscoverPage = {
     problems: { label: string; message: string; source: string }[];
     sections: Section[];
 };
-export type Field = {
-    help?: string;
-    /** For a secret, instead of its value. */
-    isSet?: boolean;
-    key: string;
-    label: string;
-    max?: number;
-    min?: number;
-    options?: { label: string; value: string }[];
-    perUser?: boolean;
-    type: string;
-    value: Value;
-};
-export type Group = 'general' | 'sections' | 'sources';
 export type Section = { id: string; items: DiscoverItem[]; title: string };
-export type Setting = {
-    description?: string;
-    enabled: boolean;
-    fields: Field[];
-    label?: string;
-    name: string;
-    /** How a source did the last time; null before it was asked. */
-    status?: null | TestResult;
-};
-export type Settings = Record<Group, Setting[]> & { canEditShared: boolean };
-export type SettingsChange = Partial<
-    Record<Group, { enabled: boolean; name: string; values: Record<string, Value> }[]>
->;
-export type TestResult = { message: null | string; ok: boolean };
-export type Value = boolean | number | string;
 
 const key = (gateway: Gateway, ...rest: string[]) => gatewayKey(gateway, 'discover', ...rest);
 
@@ -109,42 +80,6 @@ export const useArtist = (gateway: Gateway, query: string) =>
             }>(`/api/discover/artist?${query}`, { signal }),
         queryKey: key(gateway, 'artist', query),
     });
-
-export const useDiscoverSettings = (gateway: Gateway) =>
-    useQuery({
-        enabled: gateway.isSupported,
-        queryFn: ({ signal }) => gateway.request<Settings>('/api/discover/settings', { signal }),
-        queryKey: key(gateway, 'settings'),
-        // A refresh in the background must not move things under the user's hands.
-        refetchOnWindowFocus: false,
-        retry: false,
-    });
-
-export const useSettingsActions = (gateway: Gateway) => {
-    const queryClient = useQueryClient();
-    const save = useMutation({
-        mutationFn: (change: SettingsChange) =>
-            gateway.request<Settings>('/api/discover/settings', {
-                body: JSON.stringify(change),
-                method: 'PUT',
-            }),
-        onSuccess: (settings) => {
-            queryClient.setQueryData(key(gateway, 'settings'), settings);
-            // Everything else can come from another source now.
-            queryClient.removeQueries({ queryKey: key(gateway, 'album') });
-            queryClient.removeQueries({ queryKey: key(gateway, 'artist') });
-            return queryClient.invalidateQueries({ queryKey: key(gateway, 'page') });
-        },
-    });
-    const test = useMutation({
-        mutationFn: (name: string) =>
-            gateway.request<TestResult>('/api/discover/test', {
-                body: JSON.stringify({ name }),
-                method: 'POST',
-            }),
-    });
-    return { save, test };
-};
 
 /** What identifies an item in an address, here and in the gateway. */
 export const toQuery = ({ artist, ref, title }: { artist: string; ref?: string; title?: string }) =>

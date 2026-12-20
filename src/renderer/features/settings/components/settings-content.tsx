@@ -1,6 +1,7 @@
 import isElectron from 'is-electron';
 import { useTranslation } from 'react-i18next';
 
+import { GatewayPanels, GatewayTabs } from '/@/renderer/features/gateway-settings';
 import { AdvancedTab } from '/@/renderer/features/settings/components/advanced/advanced-tab';
 import { GeneralTab } from '/@/renderer/features/settings/components/general/general-tab';
 import { HotkeysTab } from '/@/renderer/features/settings/components/hotkeys/hotkeys-tab';
@@ -34,6 +35,7 @@ export const SettingsContent = () => {
                             <Tabs.Tab value="window">{t('page.setting.windowTab')}</Tabs.Tab>
                         )}
                         <Tabs.Tab value="advanced">{t('page.setting.advanced')}</Tabs.Tab>
+                        <GatewayTabs />
                     </Tabs.List>
                     <Tabs.Panel value="general">
                         <GeneralTab />
@@ -52,6 +54,7 @@ export const SettingsContent = () => {
                     <Tabs.Panel value="advanced">
                         <AdvancedTab />
                     </Tabs.Panel>
+                    <GatewayPanels />
                 </Tabs>
             </ScrollArea>
         </LibraryContainer>

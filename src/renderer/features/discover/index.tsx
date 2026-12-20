@@ -10,7 +10,6 @@ const DiscoverRoute = lazy(() => import('./components/discover-route'));
 const AlbumRoute = lazy(() => import('./components/album-route'));
 const ArtistRoute = lazy(() => import('./components/artist-route'));
 const SectionRoute = lazy(() => import('./components/section-route'));
-const SettingsRoute = lazy(() => import('./components/settings-route'));
 
 registerSidebarItem({
     id: DISCOVER_SIDEBAR_ID,
@@ -24,6 +23,5 @@ export const discoverRoute = (
         <Route element={<AlbumRoute />} path="album" />
         <Route element={<ArtistRoute />} path="artist" />
         <Route element={<SectionRoute />} path="section/:sectionId" />
-        <Route element={<SettingsRoute />} path="settings" />
     </Route>
 );

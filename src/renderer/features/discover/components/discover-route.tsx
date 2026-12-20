@@ -1,18 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 
 import { Empty, Notice } from '../../download/components/notice';
 import { describeError } from '../../download/describe-error';
 import { Gateway } from '../../download/gateway';
 import { ActionIcon, Group, Spinner, Text, toast } from '../../download/host';
+import { openGatewaySettings } from '../../gateway-settings/open-settings';
 import { useDiscover, useRefreshDiscover } from '../api';
-import { DISCOVER_ROUTE } from '../constants';
 import { ItemRow } from './item-row';
 import { DiscoverFrame, Page } from './page';
 
 const DiscoverPage = ({ gateway }: { gateway: Gateway }) => {
     const { t } = useTranslation();
-    const navigate = useNavigate();
     const page = useDiscover(gateway);
     const refresh = useRefreshDiscover(gateway);
     const { error, isBuilding, problems = [], sections = [] } = page.data ?? {};
@@ -35,10 +33,10 @@ const DiscoverPage = ({ gateway }: { gateway: Gateway }) => {
                         variant="subtle"
                     />
                     <ActionIcon
-                        aria-label={t('forkshin.discover.settings.title')}
+                        aria-label={t('forkshin.discover.settings')}
                         icon="settings"
-                        onClick={() => navigate(`${DISCOVER_ROUTE}/settings`)}
-                        tooltip={{ label: t('forkshin.discover.settings.title') }}
+                        onClick={() => openGatewaySettings('discover')}
+                        tooltip={{ label: t('forkshin.discover.settings') }}
                         variant="subtle"
                     />
                 </>
