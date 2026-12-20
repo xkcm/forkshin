@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DownloadRequest } from '../gateway';
+import { DownloadRequest, Gateway, useProviders } from '../gateway';
 import { Checkbox, Group, SegmentedControl, Text, useSessionStorage } from '../host';
 import { providerName } from '../provider-name';
 
@@ -10,8 +10,9 @@ export type DownloadOptions = Required<Pick<DownloadRequest, 'pick' | 'provider'
 const ANY = '';
 
 /** Where to download from. The provider stays chosen for the next downloads. */
-export const useDownloadOptions = (providers: string[] = []) => {
+export const useDownloadOptions = (gateway: Gateway, providers: string[] = []) => {
     const { t } = useTranslation();
+    const providerInfo = useProviders(gateway);
     const [isManual, setIsManual] = useState(false);
     const [savedProvider, setSavedProvider] = useSessionStorage({
         defaultValue: ANY,
@@ -36,7 +37,7 @@ export const useDownloadOptions = (providers: string[] = []) => {
                         data={[
                             { label: t('forkshin.source.providerAny'), value: ANY },
                             ...providers.map((name) => ({
-                                label: providerName(name),
+                                label: providerName(name, providerInfo),
                                 value: name,
                             })),
                         ]}

@@ -2,7 +2,8 @@ import { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Gateway, Source, useSources } from '../gateway';
+import { describeError } from '../describe-error';
+import { Gateway, ProviderInfo, Source, useProviders, useSources } from '../gateway';
 import { Group, SegmentedControl, Spinner, Text } from '../host';
 import { providerName, sourceName } from '../provider-name';
 import styles from './download-route.module.css';
@@ -18,10 +19,11 @@ const quality = (source: Source) => {
 
 const ALL = '';
 
-/** Providers without other users, e.g. shops, have no queues: they report no speed either. */
-const availability = (source: Source, t: TFunction) => {
+/** Providers without other users, e.g. shops, have no queues. */
+const availability = (source: Source, info: ProviderInfo | undefined, t: TFunction) => {
+    if (info?.hasPeers === false) return null;
     if (!source.hasFreeUploadSlot) return t('forkshin.source.queue', { count: source.queueLength });
-    return source.uploadSpeed === 0 ? null : t('forkshin.source.free');
+    return t('forkshin.source.free');
 };
 
 /** Why this is not exactly what the user wanted; empty when it is. */
@@ -49,10 +51,12 @@ interface SourcePanelProps {
 export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
     const { t } = useTranslation();
     const sources = useSources(gateway, jobId);
+    const providerInfo = useProviders(gateway);
+    const infoOf = (source: Source) => providerInfo?.find(({ name }) => name === source.provider);
     const [chosenProvider, setChosenProvider] = useState(ALL);
 
     if (sources.isLoading) return <Spinner />;
-    if (sources.error) return <Text role="alert">{sources.error.message}</Text>;
+    if (sources.error) return <Text role="alert">{describeError(sources.error, gateway, t)}</Text>;
 
     const providers = [...new Set(sources.data?.flatMap(({ provider }) => provider ?? []))];
     const shownProvider = providers.includes(chosenProvider) ? chosenProvider : ALL;
@@ -72,7 +76,7 @@ export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
                         data={[
                             { label: t('forkshin.source.providerAll'), value: ALL },
                             ...providers.map((provider) => ({
-                                label: providerName(provider),
+                                label: providerName(provider, providerInfo),
                                 value: provider,
                             })),
                         ]}
@@ -94,9 +98,8 @@ export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
                         {[
                             quality(source),
                             t('forkshin.tracks', { count: source.trackCount }),
-                            // A provider without users gives only an estimate.
-                            `${source.username === source.provider ? '~' : ''}${Math.round(source.sizeBytes / 1024 ** 2)} MB`,
-                            availability(source, t),
+                            `${infoOf(source)?.estimatesSize ? '~' : ''}${Math.round(source.sizeBytes / 1024 ** 2)} MB`,
+                            availability(source, infoOf(source), t),
                         ]
                             .filter(Boolean)
                             .join(' · ')}
@@ -105,8 +108,10 @@ export const SourcePanel = ({ gateway, jobId, onChoose }: SourcePanelProps) => {
                         <Notice>{differences(source, t).join(' · ')}</Notice>
                     )}
                     <Text isMuted size="sm">
-                        {sourceName(source.provider ?? 'slskd', source.username)}:{' '}
-                        {source.folder.split(/[\\/]/).slice(-2).join(' / ')}
+                        {source.provider
+                            ? sourceName(source.provider, source.username, providerInfo)
+                            : source.username}
+                        : {source.folder.split(/[\\/]/).slice(-2).join(' / ')}
                     </Text>
                 </button>
             ))}

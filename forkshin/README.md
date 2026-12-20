@@ -29,10 +29,13 @@ builds, the hooks below, and a click-through of the Download page in the real ap
 | `src/renderer/features/context-menu/menus/{folder,song}-context-menu.tsx` | `<DeleteFromLibraryAction>`, visible only in the Folders view |
 | `src/renderer/features/player/audio-player/{web,mpv}-player.tsx` | stop cuts the sound at once, only pause fades out |
 | `src/main/env.ts` | auto-updates always off |
+| `settings.js.template`, `Dockerfile`, `src/renderer/global.d.ts` | `MUSIC_GATEWAY_URL` of the web version |
 
 - Never change the version or migrations in `settings.store.ts`: upstream's next migration would
   then be skipped. `register-sidebar-item.ts` adds the sidebar item at startup instead.
 - Never add texts to `src/i18n/locales`; they are in `features/download/locales.ts`.
+- All texts are in English, whatever the language of the app. What a provider is called and how it works comes from the
+  gateway (`providerInfo` in `/api/status`); do not name providers in the code.
 - The auto-updater stays off, because it downloads the original Feishin over this app.
 - `electron-builder.yml` here gives the app its own name, id and settings folder, so it can be
   installed next to the original.
@@ -53,4 +56,5 @@ and settings from Feishin, close both apps and run `forkshin/import-settings.sh`
 An optional field in the forms for adding and editing a Navidrome server, also behind the gear on
 the Download page. Saved per server. When empty, it follows the server address
 (`navidrome.example.com` becomes `music-gateway.example.com`, others get port 8090), or
-`VITE_MUSIC_GATEWAY_URL` from the build.
+`VITE_MUSIC_GATEWAY_URL` from the build. In the Docker image, `MUSIC_GATEWAY_URL` sets it at start, for the server in
+`SERVER_URL` (or for any server when that is empty).

@@ -45,7 +45,7 @@ const waiting = { attempt: 3, files: 9, jobId: null, maxAttempts: 3, name: 'B', 
 const demo = { ...waiting, files: 10, name: 'Demo #1' };
 let keptTags = null;
 let requested = '';
-const ofJob = { ...waiting, jobId: 'job', name: 'Radiohead - Smoke Album [1a2b3c4d]' };
+const ofJob = { ...waiting, jobId: 'job', name: 'Radiohead - Smoke Album [1a2b3c4d]', title: 'Radiohead - Smoke Album' };
 
 const server = http.createServer((req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
@@ -56,7 +56,7 @@ const server = http.createServer((req, res) => {
     if (pathname.startsWith('/gateway/')) {
         authorization = req.headers.authorization ?? '';
         if (pathname.endsWith('/status')) {
-            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { chooseProvider: true, delete: true, review: true, tracks: true }, providers: ['slskd', 'othershop'], providerStatus: { slskd: { code: 'session_expired', message: 'slskd: the session is invalid or has expired (401)', ok: false } } });
+            return send({ disk: { freeBytes: 20 * 1024 ** 3, minFreeBytes: 5 * 1024 ** 3, ok: true }, features: { chooseProvider: true, delete: true, review: true, tracks: true }, minQueryLength: 2, providerInfo: [{ estimatesSize: false, hasPeers: true, label: 'Soulseek', name: 'slskd' }, { estimatesSize: true, hasPeers: false, label: 'Other Shop', name: 'othershop' }], providers: ['slskd', 'othershop'], trashDays: 7, providerStatus: { slskd: { code: 'session_expired', detail: '401', message: 'slskd: the session is invalid or has expired (401)', ok: false } } });
         }
         if (pathname.includes('/library/')) {
             let body = '';
@@ -78,7 +78,7 @@ const server = http.createServer((req, res) => {
         if (pathname.includes('/queue/') && req.method === 'GET') {
             const tracks = [{ artist: 'bambi', file: '01.flac', lengthSeconds: 125, number: '1/9', title: 'First Song' }];
             return send({
-                candidates: [{ ...album, matchesFiles: false, mbid: 'deezer:5', title: 'Suggested Album' }],
+                candidates: [{ ...album, isEdition: true, matchesFiles: false, mbid: 'deezer:5', title: 'Suggested Album' }],
                 tags: { album: 'B', artist: 'bambi', files: 9, tracks },
             });
         }
@@ -113,7 +113,7 @@ const server = http.createServer((req, res) => {
             return res.writeHead(204).end();
         }
         if (job?.state === 'downloading' && ++polls > 4) {
-            Object.assign(job, { failures: [{ folder: 'f', code: 'not_available', message: 'othershop: the provider does not have it for download (Stream error: 404)', provider: 'othershop', source: 'othershop', stage: 'download' }], reason: 'not_imported', state: 'needs_review' });
+            Object.assign(job, { failures: [{ folder: 'f', code: 'not_available', detail: 'Stream error: 404', message: 'othershop: the provider does not have it for download (Stream error: 404)', provider: 'othershop', source: 'othershop', stage: 'download' }], reason: 'not_imported', state: 'needs_review' });
         }
         return send(job ? [job] : []);
     }
@@ -204,36 +204,36 @@ const run = async () => {
     await js(`${button('Download')}.click()`);
     await step('editions are listed', option('deluxe'));
     const provider = (text) => `[...document.querySelectorAll('main [role=radiogroup] label')].find((l) => l.checkVisibility() && l.innerText.trim() === '${text}')`;
-    await step('the provider can be chosen before the download', provider('othershop'));
-    await js(`${provider('othershop')}.click()`);
+    await step('the provider can be chosen before the download', provider('Other Shop'));
+    await js(`${provider('Other Shop')}.click()`);
     await new Promise((resolve) => setTimeout(resolve, 300));
     if (screenshot) await capture(screenshot.replace('.png', '-edition.png'));
     await js(`${option('deluxe')}.click()`);
     await step('the Pending tab counts the new job', `${tab('Pending')}?.innerText.includes('1')`);
     if (JSON.parse(requested).provider !== 'othershop') throw new Error(`requested: ${requested}`);
-    await step('the job stays out of the search results', `${tab('Search results')}.ariaSelected === 'true' && !document.querySelector('main').innerText.includes('Not found in FLAC')`);
+    await step('the job stays out of the search results', `${tab('Search results')}.ariaSelected === 'true' && !document.querySelector('main').innerText.includes('Not found in lossless quality')`);
     if (screenshot) await capture(screenshot.replace('.png', '-results.png'));
     await step('the search result says what the job needs', button('Choose source'));
     await js(`${button('Choose source')}.click()`);
     await step('it leads to the Pending tab', `${tab('Pending')}.ariaSelected === 'true'`);
     await step('the search is only next to its results', `!document.querySelector('main form input:not([type=radio])')?.checkVisibility()`);
-    await step('MP3 needs a decision', `${button('Choose source')} && document.querySelector('main').innerText.includes('Not found in FLAC')`);
+    await step('MP3 needs a decision', `${button('Choose source')} && document.querySelector('main').innerText.includes('Not found in lossless quality')`);
     await js(`${button('Choose source')}.click()`);
     await step('sources are listed', option('MP3 320 kbps'));
     await step('a similar source says what is different', option('2 tracks missing'));
     if (screenshot) await capture(screenshot.replace('.png', '-source.png'));
-    await step('every source names its provider', `${option('Soulseek · peer')} && ${option('othershop · peer2')}`);
-    await js(`${provider('othershop')}.click()`);
-    await step('one provider can be chosen', `${option('othershop · peer2')} && !${option('Soulseek · peer')}`);
+    await step('every source names its provider', `${option('Soulseek · peer')} && ${option('Other Shop · peer2')}`);
+    await js(`${provider('Other Shop')}.click()`);
+    await step('one provider can be chosen', `${option('Other Shop · peer2')} && !${option('Soulseek · peer')}`);
     if (screenshot) await capture(screenshot.replace('.png', '-provider.png'));
     await js(`${provider('Soulseek')}.click()`);
-    await step('and another one', `${option('Soulseek · peer')} && !${option('othershop · peer2')}`);
+    await step('and another one', `${option('Soulseek · peer')} && !${option('Other Shop · peer2')}`);
     await js(`${option('MP3 320 kbps')}.click()`);
     await step('the job shows progress', `document.querySelector('main').innerText.includes('Downloading 40%')`);
     await step('it says where the files come from and how fast', `document.querySelector('main').innerText.includes('Soulseek · peer · MP3 · 5/12 files · 3.0 MB/s')`);
     if (screenshot) await capture(screenshot.replace('.png', '-progress.png'));
     await step('an uncertain album can be reviewed', button('Add to library as…'));
-    await step('it says why a source failed', `document.querySelector('main').innerText.includes('othershop: does not have it for download (Stream error: 404)')`);
+    await step('it says why a source failed', `document.querySelector('main').innerText.includes('Other Shop: does not have it for download (Stream error: 404)')`);
     await step('a broken provider is announced', `document.querySelector('main').innerText.includes('Soulseek: the session has expired, sign in again on the server (401)')`);
     await js(`${button('Add to library as…')}.click()`);
     await step('the review lists editions', option('deluxe'));
@@ -290,7 +290,7 @@ const run = async () => {
     await step('its menu can delete from the library', menuItem);
     await js(`${menuItem}.click()`);
     const confirm = `[...document.querySelectorAll('[role=dialog] button')].find((b) => b.innerText.trim() === 'Delete')`;
-    await step('the dialog lists what will be deleted', `${confirm} && document.querySelector('[role=dialog]').innerText.includes('Old Song')`);
+    await step('the dialog lists what will be deleted', `${confirm} && document.querySelector('[role=dialog]').innerText.includes('Old Song') && document.querySelector('[role=dialog]').innerText.includes('for 7 days')`);
     if (deleted) throw new Error('deleted before it was confirmed');
     if (screenshot) await capture(screenshot.replace('.png', '-delete.png'));
     await js(`${confirm}.click()`);

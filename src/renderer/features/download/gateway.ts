@@ -40,6 +40,8 @@ export type Edition = {
 export type Failure = {
     /** Missing in gateways older than 1.13, like the stage. */
     code?: string;
+    /** The provider's own words. Missing in gateways older than 1.14. */
+    detail?: null | string;
     folder: string;
     message: string;
     provider: string;
@@ -50,6 +52,8 @@ export type Hit = {
     album: null | string;
     artist: string;
     coverUrl: string;
+    /** There are no editions to choose from. Missing in gateways older than 1.14. */
+    isEdition?: boolean;
     kind: Kind;
     mbid: string;
     navidromeAlbumId: null | string;
@@ -85,6 +89,14 @@ export type Job = {
 };
 // Mirrors openapi.yaml of music-gateway.
 export type Kind = 'album' | 'track';
+/** What a provider is, so that nothing here has to know any of them. */
+export type ProviderInfo = {
+    estimatesSize: boolean;
+    /** The music comes from other users, with queues. */
+    hasPeers: boolean;
+    label: string;
+    name: string;
+};
 /** What a folder of the queue is, as far as the server can tell. */
 export type QueueDetails = {
     candidates: (Omit<Hit, 'navidromeAlbumId' | 'navidromeSongId'> & { matchesFiles: boolean })[];
@@ -112,6 +124,8 @@ export type QueueItem = {
     retryInSeconds: number;
     sizeBytes: number;
     state: string;
+    /** The name without the job id. Missing in gateways older than 1.14. */
+    title?: string;
 };
 export type Source = {
     bitDepth: null | number;
@@ -134,15 +148,21 @@ export type Source = {
     sampleRate: null | number;
     sizeBytes: number;
     trackCount: number;
-    uploadSpeed?: number;
     username: string;
 };
 export type Status = {
     disk: { freeBytes: null | number; minFreeBytes: number; ok: boolean };
     features: { chooseProvider?: boolean; delete?: boolean; review: boolean; tracks: boolean };
+    /** Missing in gateways older than 1.14, like the provider info and the days. */
+    minQueryLength?: number;
+    providerInfo?: ProviderInfo[];
     providers?: string[];
     /** How each provider did the last time. Missing in gateways older than 1.13. */
-    providerStatus?: Record<string, { code: null | string; message: null | string; ok: boolean }>;
+    providerStatus?: Record<
+        string,
+        { code: null | string; detail?: null | string; message: null | string; ok: boolean }
+    >;
+    trashDays?: null | number;
 };
 
 const IDLE = ['choosing', 'failed', 'needs_review', 'not_found', 'ready'];
@@ -154,6 +174,7 @@ export class GatewayError extends Error {
     constructor(
         readonly status: number,
         message: string,
+        readonly code?: string,
     ) {
         super(message);
     }
@@ -190,7 +211,11 @@ export const useGateway = () => {
                 throw new GatewayError(response.status || 502, 'invalid response');
             }
             if (!response.ok) {
-                throw new GatewayError(response.status, body?.message ?? response.statusText);
+                throw new GatewayError(
+                    response.status,
+                    body?.message ?? response.statusText,
+                    body?.error,
+                );
             }
             return body as T;
         },
@@ -226,9 +251,21 @@ export const useGatewayStatus = (gateway: Gateway) =>
         retry: false,
     });
 
+/** The last known status, for what does not change while the gateway runs; asks only if there is none. */
+const useKnownStatus = (gateway: Gateway) =>
+    useQuery({
+        enabled: gateway.isSupported,
+        queryFn: ({ signal }) => gateway.request<Status>('/api/status', { signal }),
+        queryKey: key(gateway, 'status'),
+        retry: false,
+        staleTime: Infinity,
+    }).data;
+export const useProviders = (gateway: Gateway) => useKnownStatus(gateway)?.providerInfo;
+export const useMinQueryLength = (gateway: Gateway) => useKnownStatus(gateway)?.minQueryLength ?? 1;
+
 export const useSearch = (gateway: Gateway, kind: Kind, query: string) =>
     useQuery({
-        enabled: gateway.isSupported && query.length >= 2,
+        enabled: gateway.isSupported && query.length > 0,
         // Kept, so that the results are still there after a visit to another page.
         gcTime: 30 * 60_000,
         queryFn: ({ signal }) =>

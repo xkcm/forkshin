@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
+import { describeError } from '../describe-error';
 import { Gateway, GatewayError, useGateway, useGatewayStatus } from '../gateway';
 import styles from './delete-action.module.css';
 
@@ -29,6 +30,7 @@ const DeleteDialog = ({ gateway, ids }: { gateway: Gateway; ids: string[] }) => 
         queryKey: ['forkshin-gateway', gateway.serverId, 'delete', ...ids],
         retry: false,
     });
+    const trashDays = useGatewayStatus(gateway).data?.trashDays;
     const songs = preview.data?.songs ?? [];
     const remove = useMutation({
         mutationFn: () => post('/api/library/delete', { songIds: songs.map((song) => song.id) }),
@@ -43,10 +45,9 @@ const DeleteDialog = ({ gateway, ids }: { gateway: Gateway; ids: string[] }) => 
 
     const describe = (error: Error) => {
         const status = error instanceof GatewayError ? error.status : -1;
-        if (status === 0) return t('forkshin.error.unreachable', { url: gateway.url });
         if (status === 403) return t('forkshin.delete.forbidden');
         if (status === 409) return t('forkshin.delete.changed');
-        return t('forkshin.error.generic', { message: error.message });
+        return describeError(error, gateway, t);
     };
 
     if (preview.isLoading) return <Spinner />;
@@ -80,7 +81,9 @@ const DeleteDialog = ({ gateway, ids }: { gateway: Gateway; ids: string[] }) => 
                     ))}
                 </ul>
                 <Text isMuted size="sm">
-                    {t('forkshin.delete.trash')}
+                    {trashDays
+                        ? t('forkshin.delete.trashDays', { count: trashDays })
+                        : t('forkshin.delete.trash')}
                 </Text>
             </Stack>
         </ConfirmModal>

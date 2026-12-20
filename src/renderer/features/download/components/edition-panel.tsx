@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { describeError } from '../describe-error';
 import { Gateway, useEditions } from '../gateway';
 import { Spinner, Text } from '../host';
 import { DownloadOptions, useDownloadOptions } from './download-options';
@@ -22,11 +23,12 @@ export const EditionPanel = ({
     showSourceOption,
 }: EditionPanelProps) => {
     const { t } = useTranslation();
-    const { controls, options } = useDownloadOptions(providers);
+    const { controls, options } = useDownloadOptions(gateway, providers);
     const editions = useEditions(gateway, mbid);
 
     if (editions.isLoading) return <Spinner />;
-    if (editions.error) return <Text role="alert">{editions.error.message}</Text>;
+    if (editions.error)
+        return <Text role="alert">{describeError(editions.error, gateway, t)}</Text>;
 
     return (
         <div className={styles.panel}>

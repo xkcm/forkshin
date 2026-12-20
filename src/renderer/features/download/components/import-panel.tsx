@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { describeError } from '../describe-error';
 import {
     Gateway,
     Hit,
@@ -8,6 +9,7 @@ import {
     Kind,
     QueueDetails,
     QueueItem,
+    useMinQueryLength,
     useQueueDetails,
     useSearch,
 } from '../gateway';
@@ -70,24 +72,22 @@ const ImportForm = ({
     const isSingleFile = item.files === 1;
     const { candidates = [], tags } = details ?? {};
     const [input, setInput] = useState(
-        () =>
-            [tags?.artist, tags?.album].filter(Boolean).join(' ') ||
-            // The gateway ends the names of its folders with a part of the job id.
-            item.name.replace(/ \[[0-9a-f]{8}\]$/, ''),
+        () => [tags?.artist, tags?.album].filter(Boolean).join(' ') || (item.title ?? item.name),
     );
     const [kind, setKind] = useState<Kind>(isSingleFile ? 'track' : 'album');
     // Empty until the user searches, as long as there is something to suggest.
     const [query, setQuery] = useState(candidates.length && !isSingleFile ? '' : input);
     const [album, setAlbum] = useState<Choice | null>(null);
     const search = useSearch(gateway, kind, query);
+    const minQueryLength = useMinQueryLength(gateway);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
         setQuery(input.trim());
     };
     const choose = (hit: Choice) => {
-        // A Deezer id is already one edition; a MusicBrainz one stands for all of them.
-        if (kind === 'track' || hit.mbid.startsWith('deezer:')) onChoose({ kind, mbid: hit.mbid });
+        // Otherwise it stands for all the editions of the album.
+        if (kind === 'track' || hit.isEdition) onChoose({ kind, mbid: hit.mbid });
         else setAlbum(hit);
     };
 
@@ -129,7 +129,7 @@ const ImportForm = ({
                         value={input}
                     />
                     <Button
-                        disabled={input.trim().length < 2}
+                        disabled={input.trim().length < minQueryLength}
                         loading={search.isFetching}
                         type="submit"
                     >
@@ -138,7 +138,7 @@ const ImportForm = ({
                 </Group>
             </form>
             {search.isLoading && <Spinner />}
-            {search.error && <Text role="alert">{search.error.message}</Text>}
+            {search.error && <Text role="alert">{describeError(search.error, gateway, t)}</Text>}
             {search.data?.length === 0 && <Text size="sm">{t('forkshin.noResults')}</Text>}
             {choices.map((hit) => (
                 <button

@@ -18,6 +18,8 @@ hooks() {
     hook src/renderer/features/player/audio-player/web-player.tsx 'audioFadeOnStatusChange && !isStopped'
     hook src/renderer/features/player/audio-player/mpv-player.tsx 'audioFadeOnStatusChange && !isStopped'
     hook src/main/env.ts 'return true;'
+    hook settings.js.template 'window.MUSIC_GATEWAY_URL'
+    hook Dockerfile 'MUSIC_GATEWAY_URL=""'
     # The updater must still be started in one place only, behind the switch we force on.
     hook src/main/index.ts 'if (!disableAutoUpdates() &&'
     [ "$(grep -rF 'new AppUpdater()' src/main | wc -l)" = 1 ] || { echo 'the auto-updater starts in a new place'; failed=1; }

@@ -19,10 +19,7 @@ export const QueueRow = ({ gateway, item, onError, onShowJob }: QueueRowProps) =
     const importItem = useQueueImport(gateway, {
         onError: (error) => {
             // The gateway stops waiting after 30 seconds, but the organizer goes on.
-            const isSlow =
-                error instanceof GatewayError &&
-                error.status === 502 &&
-                error.message.includes('TimeoutError');
+            const isSlow = error instanceof GatewayError && error.code === 'timeout';
             if (isSlow) toast.info({ message: t('forkshin.queueItem.slow') });
             else onError(error);
         },
@@ -69,7 +66,7 @@ export const QueueRow = ({ gateway, item, onError, onShowJob }: QueueRowProps) =
                     />
                 )
             }
-            title={item.name}
+            title={item.title ?? item.name}
         >
             <Text fw={500} size="sm">
                 {t(`forkshin.queueState.${state}`, {

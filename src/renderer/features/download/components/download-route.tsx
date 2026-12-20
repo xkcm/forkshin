@@ -2,9 +2,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { describeError } from '../describe-error';
 import {
     DownloadRequest,
-    GatewayError,
     Job,
     Kind,
     useGateway,
@@ -68,13 +68,7 @@ const DownloadPage = () => {
     const queue = useQueue(gateway);
     const { choose, clear, download, importAs, remove } = useJobActions(gateway);
 
-    const describeError = (error: Error) => {
-        const code = error instanceof GatewayError ? error.status : -1;
-        if (code === 0) return t('forkshin.error.unreachable', { url: gateway.url });
-        if (code === 401) return t('forkshin.error.unauthorized');
-        return t('forkshin.error.generic', { message: error.message });
-    };
-    const onError = (error: Error) => toast.error({ message: describeError(error) });
+    const onError = (error: Error) => toast.error({ message: describeError(error, gateway, t) });
 
     // Albums lists are cached, so a finished download would not show up in them.
     const readyCount = jobs.data?.filter((job) => job.state === 'ready').length;
@@ -192,13 +186,17 @@ const DownloadPage = () => {
                     )}
                     {connectionError && (
                         <div className={styles.alert} role="alert">
-                            <Notice isError>{describeError(connectionError)}</Notice>
+                            <Notice isError>{describeError(connectionError, gateway, t)}</Notice>
                         </div>
                     )}
-                    {brokenProviders.map(([provider, { code, message }]) => (
+                    {brokenProviders.map(([provider, { code, detail, message }]) => (
                         <div className={styles.alert} key={provider} role="alert">
                             <Notice isError>
-                                {describeProblem({ code, message, provider }, t)}
+                                {describeProblem(
+                                    { code, detail, message, provider },
+                                    t,
+                                    status.data?.providerInfo,
+                                )}
                             </Notice>
                         </div>
                     ))}
@@ -260,7 +258,9 @@ const DownloadPage = () => {
                                         value={input}
                                     />
                                     <Button
-                                        disabled={input.trim().length < 2}
+                                        disabled={
+                                            input.trim().length < (status.data?.minQueryLength ?? 1)
+                                        }
                                         loading={search.isFetching}
                                         type="submit"
                                         variant="filled"
@@ -273,7 +273,9 @@ const DownloadPage = () => {
                             {search.isLoading && <Spinner container />}
                             {search.error && (
                                 <div className={styles.alert} role="alert">
-                                    <Notice isError>{describeError(search.error)}</Notice>
+                                    <Notice isError>
+                                        {describeError(search.error, gateway, t)}
+                                    </Notice>
                                 </div>
                             )}
                             {search.data?.length === 0 && (

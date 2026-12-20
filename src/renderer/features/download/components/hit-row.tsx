@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { describeState } from '../describe-state';
-import { DownloadRequest, Gateway, Hit, Job } from '../gateway';
+import { DownloadRequest, Gateway, Hit, Job, useProviders } from '../gateway';
 import { Button, Group, Icon, Text } from '../host';
 import { AlbumRow, LibraryActions } from './album-row';
 import { DownloadOptions, useDownloadOptions } from './download-options';
@@ -10,13 +10,14 @@ import styles from './download-route.module.css';
 import { EditionPanel } from './edition-panel';
 
 interface TrackPanelProps {
+    gateway: Gateway;
     onDownload: (options: DownloadOptions) => void;
     providers?: string[];
 }
 
-const TrackPanel = ({ onDownload, providers }: TrackPanelProps) => {
+const TrackPanel = ({ gateway, onDownload, providers }: TrackPanelProps) => {
     const { t } = useTranslation();
-    const { controls, options } = useDownloadOptions(providers);
+    const { controls, options } = useDownloadOptions(gateway, providers);
 
     return (
         <div className={styles.panel}>
@@ -52,6 +53,7 @@ export const HitRow = ({
     providers,
 }: HitRowProps) => {
     const { t } = useTranslation();
+    const providerInfo = useProviders(gateway);
     const [isOpen, setIsOpen] = useState(false);
     const { kind, mbid } = hit;
     // With one provider there is nothing to ask about a track.
@@ -69,7 +71,7 @@ export const HitRow = ({
                     <Button onClick={onShowJob}>
                         {job.state === 'choosing'
                             ? t('forkshin.action.chooseSource')
-                            : describeState(job, t)}
+                            : describeState(job, t, providerInfo)}
                     </Button>
                 ) : (
                     <Button
@@ -91,6 +93,7 @@ export const HitRow = ({
                 isOpen &&
                 (kind === 'track' ? (
                     <TrackPanel
+                        gateway={gateway}
                         onDownload={(options) => {
                             setIsOpen(false);
                             onDownload({ kind, mbid, ...options });

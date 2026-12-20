@@ -1,9 +1,9 @@
 import { TFunction } from 'i18next';
 
-import { Failure } from './gateway';
+import { Failure, ProviderInfo } from './gateway';
 import { sourceName } from './provider-name';
 
-type Problem = Partial<Pick<Failure, 'source' | 'stage'>> & {
+type Problem = Partial<Pick<Failure, 'detail' | 'source' | 'stage'>> & {
     code?: null | string;
     message: null | string;
     provider: string;
@@ -11,20 +11,18 @@ type Problem = Partial<Pick<Failure, 'source' | 'stage'>> & {
 
 /** Who failed, what that means, and in brackets what they said themselves. */
 export const describeProblem = (
-    { code, message, provider, source, stage }: Problem,
+    { code, detail, message, provider, source, stage }: Problem,
     t: TFunction,
+    providers?: ProviderInfo[],
 ) => {
     const who = [
-        sourceName(provider, source ?? ''),
+        sourceName(provider, source ?? '', providers),
         stage === 'search' && t('forkshin.problem.search'),
     ]
         .filter(Boolean)
         .join(' · ');
-    // The gateway writes "provider: meaning in English (their own words)".
-    const prefix = `${provider}: `;
-    const text = message?.startsWith(prefix) ? message.slice(prefix.length) : (message ?? '');
     const meaning = code && t(`forkshin.problem.${code}`, { defaultValue: '' });
-    if (!meaning) return `${who}: ${text || code}`;
-    const theirWords = /\((.*)\)$/.exec(text)?.[1];
-    return `${who}: ${meaning}${theirWords ? ` (${theirWords})` : ''}`;
+    // Without a meaning, the gateway's own sentence says the most.
+    if (!meaning) return `${who}: ${detail || message || code}`;
+    return `${who}: ${meaning}${detail ? ` (${detail})` : ''}`;
 };
