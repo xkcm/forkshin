@@ -56,6 +56,7 @@
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    text-align: center;
     scroll-snap-align: start;
 }
 
@@ -147,10 +148,12 @@
     flex: 1 1 14rem;
 }
 
+/* Centered with the captions above it. */
 .rating {
     display: flex;
     gap: var(--theme-spacing-xs);
     align-items: center;
+    justify-content: center;
 }
 
 .place {

@@ -54,7 +54,13 @@ export const ItemCard = ({ gateway, item, list, rating }: ItemCardProps) => {
                 <PlayItem className={styles.play} gateway={gateway} item={item} list={list} />
             </div>
             <Text fw={600} overflow="hidden" size="sm">
-                {title}
+                {link ? (
+                    <Link className={styles.link} to={link}>
+                        {title}
+                    </Link>
+                ) : (
+                    title
+                )}
             </Text>
             {kind !== 'artist' && (
                 <Text isMuted overflow="hidden" size="sm">

@@ -43,7 +43,10 @@ export const useDiscover = (gateway: Gateway, isEnabled = true) =>
         queryKey: key(gateway, 'page'),
         refetchInterval: ({ state }) =>
             state.error ? RETRY_MS : state.data?.isBuilding ? 1500 : 5 * 60_000,
+        refetchOnWindowFocus: false,
         retry: false,
+        // The gateway keeps the page; visiting it again does not need to ask.
+        staleTime: 5 * 60_000,
     });
 
 export const useRefreshDiscover = (gateway: Gateway) => {
