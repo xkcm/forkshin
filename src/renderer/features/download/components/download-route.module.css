@@ -94,6 +94,10 @@
     padding-left: calc(4rem + var(--theme-spacing-lg));
 }
 
+.panel[data-flush] {
+    padding-left: 0;
+}
+
 /* The heading of a group is closer to its group than to what is above. */
 .heading:not(:first-child) {
     margin-top: var(--theme-spacing-sm);

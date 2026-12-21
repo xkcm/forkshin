@@ -130,6 +130,7 @@ const AlbumPage = ({ gateway, query }: { gateway: Gateway; query: string }) => {
                     {isChoosing && album.downloadId && (
                         <EditionPanel
                             gateway={gateway}
+                            isFlush
                             mbid={album.downloadId}
                             onChoose={(releaseMbid, options) => {
                                 setIsChoosing(false);

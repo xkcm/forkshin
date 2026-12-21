@@ -8,6 +8,8 @@ import styles from './download-route.module.css';
 
 interface EditionPanelProps {
     gateway: Gateway;
+    /** Where there is no cover beside it to line up with. */
+    isFlush?: boolean;
     mbid: string;
     onChoose: (releaseMbid: string, options: DownloadOptions) => void;
     /** The user can choose one of these. */
@@ -17,6 +19,7 @@ interface EditionPanelProps {
 
 export const EditionPanel = ({
     gateway,
+    isFlush,
     mbid,
     onChoose,
     providers,
@@ -31,7 +34,7 @@ export const EditionPanel = ({
         return <Text role="alert">{describeError(editions.error, gateway, t)}</Text>;
 
     return (
-        <div className={styles.panel}>
+        <div className={styles.panel} data-flush={isFlush || undefined}>
             {showSourceOption && controls}
             <Text className={styles.heading} fw={600} size="sm">
                 {t('forkshin.edition.title')}
