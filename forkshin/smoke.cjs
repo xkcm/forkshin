@@ -391,6 +391,9 @@ const run = async () => {
     await js(`${tab('Search results')}.click()`);
     await step('the results are still there', `document.querySelector('main').innerText.includes('Smoke Album') && ${button('Play')}`);
     await js(`${tab('Downloaded')}.click()`);
+    await js(`history.back()`);
+    await step('Back returns to the tab before, inside the page', `location.hash.startsWith('#/download') && ${tab('Search results')}?.ariaSelected === 'true'`);
+    await js(`history.forward()`);
     await step('the list can be cleared', button('Clear list'));
     await js(`${button('Clear list')}.click()`);
     await step('the cleared list is empty', `document.querySelector('main').innerText.includes('Finished downloads will appear here')`);

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 
 import { SettingsButton } from '../../gateway-settings/settings-button';
 import { describeError } from '../describe-error';
@@ -46,17 +47,50 @@ type View = { kind: Kind; query: string; tab: DownloadTab };
 
 const toGb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
 
-const DownloadPage = () => {
-    const { t } = useTranslation();
-    const gateway = useGateway();
-    const queryClient = useQueryClient();
-    // Survives a visit to another page, but not a restart.
-    const [{ kind, query, tab }, setView] = useSessionStorage<View>({
+const toParams = ({ kind, query, tab }: View) => ({ kind, q: query, tab });
+const fromParams = (params: URLSearchParams): null | View => {
+    const tab = params.get('tab') as DownloadTab | null;
+    if (!tab) return null;
+    return { kind: (params.get('kind') ?? 'album') as Kind, query: params.get('q') ?? '', tab };
+};
+
+/**
+ * What the page shows. It is in the address, so that Back returns to what was here before and not to
+ * another page; the last view is also kept for a later visit, but not over a restart.
+ */
+const useView = () => {
+    const [saved, setSaved] = useSessionStorage<View>({
         defaultValue: { kind: 'album', query: '', tab: 'results' },
         getInitialValueInEffect: false,
         key: 'forkshin_download_view',
     });
+    const [params, setParams] = useSearchParams();
+    const shown = fromParams(params);
+    const view = shown ?? saved;
+
+    useEffect(() => {
+        // An address without a view (from the sidebar) gets it, or Back to it would show the next one.
+        if (!shown) setParams(toParams(saved), { replace: true });
+        else if (JSON.stringify(shown) !== JSON.stringify(saved)) setSaved(shown);
+    }, [saved, setParams, setSaved, shown]);
+
+    const setView = (change: (current: View) => View) => {
+        const next = change(view);
+        if (JSON.stringify(next) === JSON.stringify(view)) return;
+        setSaved(next);
+        setParams(toParams(next));
+    };
+    return [view, setView] as const;
+};
+
+const DownloadPage = () => {
+    const { t } = useTranslation();
+    const gateway = useGateway();
+    const queryClient = useQueryClient();
+    const [{ kind, query, tab }, setView] = useView();
     const [input, setInput] = useState(query);
+    // Going back in history brings another search with it.
+    useEffect(() => setInput(query), [query]);
     const [manualMbid, setManualMbid] = useState<null | string>(null);
 
     const status = useGatewayStatus(gateway);
