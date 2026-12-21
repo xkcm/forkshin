@@ -20,7 +20,7 @@ const en = {
     problems_other: '{{count}} services have problems',
     providers: 'Download providers',
     providersHelp:
-        'All that are on are searched. Between equally good offers, the one higher up wins.',
+        'All that are on are searched. The one higher up is used when it has the music in full FLAC; the others step in when it fails.',
     rankings: 'Most popular',
     rankingsHelp: 'Who says which tracks and albums of an artist people play the most.',
     ratings: 'Ratings',
