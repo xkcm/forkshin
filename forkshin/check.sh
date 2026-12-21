@@ -24,6 +24,7 @@ hooks() {
     hook src/renderer/themes/use-app-theme.ts 'meta[name="theme-color"]'
     hook src/renderer/features/albums/components/album-detail-header.tsx '<AlbumExtras'
     hook src/renderer/features/albums/components/album-detail-content.tsx '{...tableProps}'
+    hook src/renderer/features/albums/components/album-detail-content.tsx '<AlbumSongs'
     hook src/main/index.ts '--js-flags=--liftoff-only'
     hook src/main/index.ts "if (process.platform === 'linux') return;"
     hook src/renderer/features/artists/routes/album-artist-detail-route.tsx '<ArtistExtras'

@@ -1,3 +1,6 @@
+export { useDefaultItemListControls } from '/@/renderer/components/item-list/helpers/item-list-controls';
+export type { ItemListStateActions } from '/@/renderer/components/item-list/helpers/item-list-state';
+export { playSongFromItemListControl } from '/@/renderer/components/item-list/helpers/play-row-from-list';
 /**
  * Everything the Download and Discover modules use from Feishin. When an upstream update moves or
  * renames something, this is the only file of theirs that needs a fix.
@@ -6,6 +9,7 @@ export {
     ItemTableListColumn,
     TableColumnContainer,
 } from '/@/renderer/components/item-list/item-table-list/item-table-list-column';
+export type { DefaultItemControlProps, ItemControls } from '/@/renderer/components/item-list/types';
 export { NativeScrollArea } from '/@/renderer/components/native-scroll-area/native-scroll-area';
 export { PageHeader } from '/@/renderer/components/page-header/page-header';
 export {

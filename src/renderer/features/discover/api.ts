@@ -130,6 +130,23 @@ export const useArtistRatings = (gateway: Gateway, query: string) =>
 export const useAlbumRating = (gateway: Gateway, album: { artist: string; title: string }) =>
     useExtra<{ rating: null | (Rating & { label: string }) }>(gateway, 'rating', toQuery(album));
 
+export type ReleaseTrack = DiscoverItem & { disc: number; position: number };
+/** The whole release of an album in the library. Empty when the gateway is not sure which one it is. */
+export const useLibraryAlbum = (gateway: Gateway, id: string) => {
+    const { data: status } = useGatewayStatus(gateway);
+    return useQuery({
+        ...DETAILS,
+        enabled: gateway.isSupported && Boolean(status?.features.discover),
+        queryFn: ({ signal }) =>
+            gateway.request<{ album: DiscoverItem | null; tracks: ReleaseTrack[] }>(
+                `/api/discover/library-album?${new URLSearchParams({ id })}`,
+                { signal },
+            ),
+        queryKey: key(gateway, 'library-album', id),
+        staleTime: 60_000,
+    });
+};
+
 /** What identifies an item in an address, here and in the gateway. */
 export const toQuery = ({ artist, ref, title }: { artist: string; ref?: string; title?: string }) =>
     `${new URLSearchParams({ artist, ...(title && { title }), ...(ref && { ref }) })}`;

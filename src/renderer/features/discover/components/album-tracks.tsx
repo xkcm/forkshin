@@ -22,7 +22,7 @@ type CellProps = ComponentProps<typeof ItemTableListColumn>;
 /** Cells are made by the table, so they cannot get this from their parent. */
 const Tracks = createContext<null | { gateway: Gateway; items: DiscoverItem[] }>(null);
 
-const toSong = (
+export const toSong = (
     {
         album,
         artist,
@@ -35,6 +35,7 @@ const toSong = (
     }: DiscoverItem,
     index: number,
     serverId: string,
+    extra?: Partial<Song>,
 ): Song => {
     const artists = [
         {
@@ -65,6 +66,7 @@ const toSong = (
         releaseYear: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
         sortName: title,
         trackNumber: index + 1,
+        ...extra,
     };
     // A column waits for what is undefined, and leaves empty what is null. Only a favorite and a
     // rating have to be undefined: with null they could be set.
@@ -76,12 +78,19 @@ const toSong = (
     });
 };
 
-const isNumberColumn = (id: TableColumn) =>
+export const isNumberColumn = (id: TableColumn) =>
     id === TableColumn.TRACK_NUMBER || id === TableColumn.ROW_INDEX;
 
-const TrackCell = (props: CellProps & { index: number; item: DiscoverItem; type: TableColumn }) => {
-    const { gateway, items } = useContext(Tracks)!;
-    const { index, item, type } = props;
+export const TrackCell = (
+    props: CellProps & {
+        gateway: Gateway;
+        index: number;
+        item: DiscoverItem;
+        items: DiscoverItem[];
+        type: TableColumn;
+    },
+) => {
+    const { gateway, index, item, items, type } = props;
     const job = useItemJob(gateway, item);
     const navidromeSongId = item.navidromeSongId ?? job?.navidromeSongId ?? null;
     const current = { ...item, navidromeSongId };
@@ -102,7 +111,7 @@ const TrackCell = (props: CellProps & { index: number; item: DiscoverItem; type:
 
 /** The cells of the library, except for what works differently with a track that is not there. */
 const Cell = (props: CellProps) => {
-    const { items } = useContext(Tracks)!;
+    const { gateway, items } = useContext(Tracks)!;
     const type = props.columns[props.columnIndex].id as TableColumn;
     const row = props.getRowItem?.(props.rowIndex) ?? props.data[props.rowIndex];
     const index = items.findIndex(({ ref }) => ref === (row as null | Song)?.id);
@@ -115,8 +124,10 @@ const Cell = (props: CellProps) => {
         <TrackCell
             {...props}
             controls={props.controls}
+            gateway={gateway}
             index={index}
             item={items[index]}
+            items={items}
             type={type}
         />
     );

@@ -100,6 +100,10 @@ const discover = (route, body) => {
     if (route === '/rating') return { rating: { label: 'Judge', url: 'https://example.com', value: 4.5, votes: 90 } };
     if (route === '/artist/ratings') return { ratings: { 'any:2': { url: null, value: 3.2, votes: 5 } } };
     if (route === '/artist/top') return { albums: [found], label: 'Counter', tracks: Array.from({ length: 8 }, (_, i) => ({ ...tracks[1], plays: 3_890_683 - i * 4e5, ref: `top:${i}`, title: `Hit ${i + 1}` })) };
+    if (route === '/library-album') {
+        const track = (title, position, navidromeSongId) => item('track', title, { disc: 1, downloadId: `deezer:30${position}`, lengthSeconds: 100, navidromeSongId, position, ref: `any:t${position}` });
+        return { album: found, tracks: [track('Own Song', 1, 'own-0'), track('Other Song', 2, 'own-1'), track('Gap Song', 3, null)] };
+    }
     if (route === '/artist') return { albums: [found, item('album', 'Żółty EP', { ref: 'any:2', type: 'EP' }), item('album', 'Lone Single', { ref: 'any:3', type: 'Single' }), item('album', 'Second Album', { navidromeAlbumId: 'album-1', ref: 'any:4' })], coverUrl: art('navy'), name: 'Found Artist', similar: [item('artist', 'Close Artist')] };
     if (route === '/preview') return { url: sample };
     if (route === '/test') {
@@ -492,7 +496,11 @@ const run = async () => {
     }
     await js(`location.hash = '#/library/albums/album-1'`);
     await step('an album in the library has a rating', `${main}.includes('Second Album') && ${main}.includes('Other Song') && ${main}.includes('Judge, 90 votes')`);
+    await step('and what is missing from it, in its place', `${main}.includes('Gap Song') && ${main}.includes('2 of 3 tracks')`);
     if (screenshot) await capture(screenshot.replace('.png', '-library-album.png'));
+    await js(`[...document.querySelectorAll('main button')].find((b) => b.innerText === 'Hide missing').click()`);
+    await step('which can be hidden', `!${main}.includes('Gap Song') && ${main}.includes('Other Song')`);
+    await js(`[...document.querySelectorAll('main button')].find((b) => b.innerText === 'Show missing').click()`);
     await js(`location.hash = '#/discover'`);
     await step('Discover has a way to its settings', labelled('Discover settings'));
     await js(`${labelled('Discover settings')}.click()`);

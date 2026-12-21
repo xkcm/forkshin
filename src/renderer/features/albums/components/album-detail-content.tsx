@@ -21,6 +21,7 @@ import { ItemTableListColumn } from '/@/renderer/components/item-list/item-table
 import { ItemControls } from '/@/renderer/components/item-list/types';
 import { albumQueries } from '/@/renderer/features/albums/api/album-api';
 import { AlbumInfiniteCarousel } from '/@/renderer/features/albums/components/album-infinite-carousel';
+import { AlbumSongs } from '/@/renderer/features/discover/library-extras';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import {
     ListConfigMenu,
@@ -523,7 +524,9 @@ export const AlbumDetailContent = () => {
                 <div className={styles.contentLayout}>
                     <div className={styles.songsColumn}>
                         {detailQuery?.data?.songs && detailQuery.data.songs.length > 0 && (
-                            <AlbumDetailSongsTable songs={detailQuery.data.songs} />
+                            <AlbumSongs albumId={albumId} songs={detailQuery.data.songs}>
+                                {(table) => <AlbumDetailSongsTable {...table} />}
+                            </AlbumSongs>
                         )}
                     </div>
                     <div className={styles.metadataColumn}>
