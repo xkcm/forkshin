@@ -28,4 +28,7 @@ StartupWMClass=Forkshin
 Categories=AudioVideo;Audio;Player;
 EOF
 update-desktop-database "$data/applications" 2>/dev/null || true
+# A cache of the icons that is older than the icon makes GNOME show none; a changed folder is read again.
+touch "$data/icons/hicolor"
+gtk-update-icon-cache -f -t "$data/icons/hicolor" >/dev/null 2>&1 || true
 echo "Installed: $app/$name"
