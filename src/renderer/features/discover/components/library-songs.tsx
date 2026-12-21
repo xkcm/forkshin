@@ -41,6 +41,12 @@ const ownedOnly = (
     const isOwned = (item: unknown) => !missing.has((item as Song).id);
     return {
         ...state,
+        // Shift-click counts rows with this, so it has to match what getData gives.
+        findItemIndex: (rowId) =>
+            state
+                .getData()
+                .filter(isOwned)
+                .findIndex((item) => (item as Song).id === rowId),
         getData: () => state.getData().filter(isOwned),
         getSelected: () => state.getSelected().filter(isOwned),
     };
