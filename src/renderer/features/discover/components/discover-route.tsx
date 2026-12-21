@@ -3,22 +3,30 @@ import { useTranslation } from 'react-i18next';
 import { Empty, Notice } from '../../download/components/notice';
 import { describeError } from '../../download/describe-error';
 import { Gateway } from '../../download/gateway';
-import { ActionIcon, Group, Spinner, Text, toast } from '../../download/host';
-import { openGatewaySettings } from '../../gateway-settings/open-settings';
+import { ActionIcon, Text, toast } from '../../download/host';
+import { SettingsButton } from '../../gateway-settings/settings-button';
+import { ago } from '../ago';
 import { useDiscover, useRefreshDiscover } from '../api';
 import { ItemRow } from './item-row';
+import { LoadingRows } from './loading-rows';
 import { DiscoverFrame, Page } from './page';
+import { Problems } from './problems';
 
 const DiscoverPage = ({ gateway }: { gateway: Gateway }) => {
     const { t } = useTranslation();
     const page = useDiscover(gateway);
     const refresh = useRefreshDiscover(gateway);
-    const { error, isBuilding, problems = [], sections = [] } = page.data ?? {};
+    const { builtAt, error, isBuilding, problems = [], sections = [] } = page.data ?? {};
 
     return (
         <Page
             actions={
                 <>
+                    {builtAt && !isBuilding && (
+                        <Text isMuted size="xs">
+                            {t('forkshin.discover.updated', { when: ago(builtAt) })}
+                        </Text>
+                    )}
                     <ActionIcon
                         aria-label={t('forkshin.discover.refresh')}
                         icon="refresh"
@@ -32,12 +40,10 @@ const DiscoverPage = ({ gateway }: { gateway: Gateway }) => {
                         tooltip={{ label: t('forkshin.discover.refresh') }}
                         variant="subtle"
                     />
-                    <ActionIcon
-                        aria-label={t('forkshin.discover.settings')}
-                        icon="settings"
-                        onClick={() => openGatewaySettings('discover')}
-                        tooltip={{ label: t('forkshin.discover.settings') }}
-                        variant="subtle"
+                    <SettingsButton
+                        area="discover"
+                        gateway={gateway}
+                        label={t('forkshin.discover.settings')}
                     />
                 </>
             }
@@ -49,16 +55,9 @@ const DiscoverPage = ({ gateway }: { gateway: Gateway }) => {
             {error && !isBuilding && (
                 <Notice isError>{t('forkshin.discover.failed', { message: error })}</Notice>
             )}
-            {problems.map(({ label, message, source }) => (
-                <Notice key={source}>
-                    {t('forkshin.discover.problem', { message, source: label })}
-                </Notice>
-            ))}
+            <Problems problems={problems} />
             {isBuilding && !sections.length && (
-                <Group justify="center">
-                    <Spinner />
-                    <Text isMuted>{t('forkshin.discover.building')}</Text>
-                </Group>
+                <LoadingRows caption={t('forkshin.discover.building')} />
             )}
             {page.data && !isBuilding && !error && !sections.length && (
                 <Empty icon="search">{t('forkshin.discover.empty')}</Empty>

@@ -2,7 +2,7 @@ import { generatePath, Link } from 'react-router';
 
 import { Gateway } from '../../download/gateway';
 import { AppRoute, Icon, Text } from '../../download/host';
-import { DiscoverItem, Rating, toQuery } from '../api';
+import { DiscoverItem, Rating, toQuery, usePrefetchAlbum } from '../api';
 import { DISCOVER_ROUTE } from '../constants';
 import { Cover } from './cover';
 import styles from './discover.module.css';
@@ -38,11 +38,19 @@ interface ItemCardProps {
 export const ItemCard = ({ gateway, item, list, rating }: ItemCardProps) => {
     const { artist, coverUrl, kind, releaseDate, title, type } = item;
     const link = linkOf(item);
+    const prefetch = usePrefetchAlbum(gateway);
     const cover = <Cover kind={kind} url={coverUrl} />;
     const details = [releaseDate?.slice(0, 4), type].filter(Boolean).join(' · ');
 
     return (
-        <div className={styles.card}>
+        <div
+            className={styles.card}
+            onPointerEnter={() => {
+                if (kind === 'album' && !item.navidromeAlbumId) {
+                    prefetch(toQuery({ artist, ref: item.ref, title }));
+                }
+            }}
+        >
             <div className={styles.coverBox}>
                 {link ? (
                     <Link aria-label={title} to={link}>

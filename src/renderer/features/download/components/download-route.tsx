@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { openGatewaySettings } from '../../gateway-settings/open-settings';
+import { SettingsButton } from '../../gateway-settings/settings-button';
 import { describeError } from '../describe-error';
 import {
     DownloadRequest,
@@ -16,7 +16,6 @@ import {
     useSearch,
 } from '../gateway';
 import {
-    ActionIcon,
     AnimatedPage,
     Badge,
     Button,
@@ -154,12 +153,10 @@ const DownloadPage = () => {
                             })}
                         </Text>
                     )}
-                    <ActionIcon
-                        aria-label={t('forkshin.action.settings')}
-                        icon="settings"
-                        onClick={() => openGatewaySettings('download')}
-                        tooltip={{ label: t('forkshin.action.settings') }}
-                        variant="subtle"
+                    <SettingsButton
+                        area="download"
+                        gateway={gateway}
+                        label={t('forkshin.action.settings')}
                     />
                 </Group>
             </PageHeader>

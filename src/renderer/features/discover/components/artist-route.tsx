@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { generatePath, Navigate, useSearchParams } from 'react-router';
 
+import { Empty } from '../../download/components/notice';
 import { Gateway } from '../../download/gateway';
 import { AppRoute, Text } from '../../download/host';
 import { useArtist } from '../api';
@@ -39,6 +40,9 @@ const ArtistPage = ({ gateway, query }: { gateway: Gateway; query: string }) => 
             {data && (
                 <>
                     <MostPlayed gateway={gateway} query={query} />
+                    {!data.albums.length && !data.similar.length && (
+                        <Empty icon="search">{t('forkshin.discover.noReleasesYet')}</Empty>
+                    )}
                     {data.albums.length > 0 && (
                         <Releases
                             gateway={gateway}

@@ -76,6 +76,8 @@ const SettingRow = ({
     const { description, enabled, fields, label = setting.name, name, status } = setting;
     const hasMore = fields.length > 0 || Boolean(onTest);
     const problem = enabled && status && !status.ok ? status.message : null;
+    /** What a service knows about itself when all is well, e.g. how long its login lasts. */
+    const info = enabled && status?.ok && status.message ? status.message : null;
 
     const moveByKey = (event: KeyboardEvent) => {
         const by = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -115,9 +117,9 @@ const SettingRow = ({
                             <Icon color="error" icon="error" size="sm" /> {problem}
                         </Text>
                     ) : (
-                        description && (
+                        (info ?? description) && (
                             <Text isMuted size="sm">
-                                {description}
+                                {info ?? description}
                             </Text>
                         )
                     )}

@@ -122,3 +122,19 @@
     flex-shrink: 0;
     white-space: nowrap;
 }
+
+.settings-button {
+    position: relative;
+    display: inline-flex;
+}
+
+.problem-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    pointer-events: none;
+    background: var(--theme-colors-error, #e03131);
+    border-radius: 50%;
+}

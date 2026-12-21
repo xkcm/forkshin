@@ -235,7 +235,7 @@ const server = http.createServer((req, res) => {
 const run = async () => {
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const origin = `http://127.0.0.1:${server.address().port}`;
-    const window = new BrowserWindow({ height: 800, show: false, webPreferences: { offscreen: true }, width: 1280 });
+    const window = new BrowserWindow({ height: 800, show: false, webPreferences: { offscreen: true }, width: Number(process.env.SMOKE_WIDTH) || 1280 });
     const errors = [];
     window.webContents.on('console-message', (event) => {
         if (event.level === 'error') errors.push(event.message);

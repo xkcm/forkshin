@@ -16,6 +16,8 @@ const en = {
     oldGateway: 'This version of music-gateway cannot be set up here. Update it on the server.',
     options: 'Options of {{name}}',
     page: 'Page',
+    problems_one: '{{count}} service has a problem',
+    problems_other: '{{count}} services have problems',
     providers: 'Download providers',
     providersHelp:
         'All that are on are searched. Between equally good offers, the one higher up wins.',

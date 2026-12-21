@@ -129,3 +129,13 @@ export const useTestSource = (gateway: Gateway, area: Area) => {
         scope: { id: settingsKey(gateway, area).join() },
     });
 };
+
+/** How many services that are on did not work the last time; for a mark next to the settings button. */
+export const useSettingsProblems = (gateway: Gateway, area: Area) => {
+    const { data } = useGatewaySettings(gateway, area, true);
+    if (!data) return 0;
+    return Object.values(data)
+        .filter((group): group is Setting[] => Array.isArray(group))
+        .flat()
+        .filter(({ enabled, status }) => enabled && status && !status.ok).length;
+};

@@ -13,6 +13,7 @@ const en = {
         identify: 'Choose album',
         importAsIs: 'Keep the current tags',
         open: 'Open',
+        openInLibrary: 'Open in library',
         play: 'Play',
         remove: 'Remove from list',
         retry: 'Try again',

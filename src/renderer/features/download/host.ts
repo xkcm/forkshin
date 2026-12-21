@@ -46,6 +46,7 @@ export { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 export { SegmentedControl } from '/@/shared/components/segmented-control/segmented-control';
 export { Select } from '/@/shared/components/select/select';
 export { Separator } from '/@/shared/components/separator/separator';
+export { Skeleton } from '/@/shared/components/skeleton/skeleton';
 export { Spinner } from '/@/shared/components/spinner/spinner';
 export { Stack } from '/@/shared/components/stack/stack';
 export { Switch } from '/@/shared/components/switch/switch';

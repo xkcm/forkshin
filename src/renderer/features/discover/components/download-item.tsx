@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { generatePath, Link } from 'react-router';
 
 import { DOWNLOAD_ROUTE } from '../../download/constants';
 import { describeError } from '../../download/describe-error';
@@ -7,6 +7,7 @@ import { describeState } from '../../download/describe-state';
 import { Gateway, useJobActions, useJobs, useProviders } from '../../download/gateway';
 import {
     ActionIcon,
+    AppRoute,
     Button,
     Group,
     Icon,
@@ -56,7 +57,21 @@ export const DownloadItem = ({ gateway, isCompact, item, onClick }: DownloadItem
             </Button>
         );
     }
-    if (job?.state === 'ready') return <Icon color="success" icon="check" />;
+    if (job?.state === 'ready') {
+        const albumId = job.navidromeAlbumId ?? undefined;
+        if (!albumId) return <Icon color="success" icon="check" />;
+        const to = generatePath(AppRoute.LIBRARY_ALBUMS_DETAIL, { albumId });
+        const open = t('forkshin.action.openInLibrary');
+        return isCompact ? (
+            <Link aria-label={open} title={open} to={to}>
+                <Icon color="success" icon="check" />
+            </Link>
+        ) : (
+            <Button component={Link} size="compact-sm" to={to} variant="subtle">
+                {open}
+            </Button>
+        );
+    }
 
     const start =
         onClick ??

@@ -65,19 +65,32 @@ const DETAILS = {
     retry: false,
 } as const;
 
+type AlbumAnswer = {
+    album: DiscoverItem;
+    /** These two not from an older gateway. */
+    genres?: string[];
+    label?: null | string;
+    tracks: DiscoverItem[];
+};
+const albumQuery = (gateway: Gateway, query: string) => ({
+    queryFn: ({ signal }: { signal?: AbortSignal }) =>
+        gateway.request<AlbumAnswer>(`/api/discover/album?${query}`, { signal }),
+    queryKey: key(gateway, 'album', query),
+});
+
 export const useAlbum = (gateway: Gateway, query: string) =>
-    useQuery({
-        ...DETAILS,
-        queryFn: ({ signal }) =>
-            gateway.request<{
-                album: DiscoverItem;
-                /** These two not from an older gateway. */
-                genres?: string[];
-                label?: null | string;
-                tracks: DiscoverItem[];
-            }>(`/api/discover/album?${query}`, { signal }),
-        queryKey: key(gateway, 'album', query),
-    });
+    useQuery({ ...DETAILS, ...albumQuery(gateway, query) });
+
+/** Starts asking for an album page when a card is pointed at, so that it is there when it is opened. */
+export const usePrefetchAlbum = (gateway: Gateway) => {
+    const queryClient = useQueryClient();
+    return (query: string) =>
+        void queryClient.prefetchQuery({
+            ...albumQuery(gateway, query),
+            retry: false,
+            staleTime: 60_000,
+        });
+};
 
 export const useArtist = (gateway: Gateway, query: string, isEnabled = true) =>
     useQuery({
