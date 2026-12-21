@@ -31,6 +31,7 @@ builds, the hooks below, and a click-through of both pages in the real app. The
 | `src/renderer/features/player/components/audio-players.tsx` | a tap on a phone wakes the sound |
 | `src/renderer/themes/use-app-theme.ts`, `src/renderer/index.html`, `web.vite.config.ts` | the bars of a phone have the color of the theme |
 | `src/main/index.ts` | the packaged app starts itself once with `--js-flags=--liftoff-only`: without it the app crashes (V8Worker segfault) when the metadata editor reads tags |
+| `src/main/index.ts` | on Linux the mouse's back and forward buttons are left to the page: handling `app-command` too went two steps at once |
 | `src/renderer/features/albums/components/album-detail-content.tsx` | Exports its table, tags and links, so that an album outside the library has the same ones |
 | `src/renderer/features/albums/components/album-detail-header.tsx` | `<AlbumExtras>`: the rating |
 | `src/renderer/features/artists/routes/album-artist-detail-route.tsx` | `<ArtistExtras>`: the most popular music of the artist, and what is not in the library |

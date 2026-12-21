@@ -793,8 +793,9 @@ async function createWindow(first = true): Promise<void> {
         log.error('Renderer process unresponsive');
     });
 
-    // Mouse navigation
+    // Mouse navigation. On Linux the page already goes back and forward by itself on these buttons.
     mainWindow.on('app-command', (_event, command) => {
+        if (process.platform === 'linux') return;
         if (
             command === 'browser-backward' &&
             mainWindow?.webContents.navigationHistory.canGoBack()
